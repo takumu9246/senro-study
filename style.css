@@ -352,3 +352,14 @@ input[type=search] {
 .intro-item { background: var(--bg); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; padding: 10px 12px; margin: 10px 0; }
 .intro-item h3 { font-size: .98rem; margin: 0 0 4px; color: var(--accent); }
 .intro-item p { margin: 0; font-size: .95rem; line-height: 1.75; }
+
+/* ===== よく出る例題 ===== */
+.often { background: #fff1d6; color: #5c3d00; border-radius: 10px; padding: 10px 12px; font-size: .93rem; margin: 8px 0; }
+@media (prefers-color-scheme: dark) { .often { background: #3d2f12; color: #f2d9a6; } }
+.traps { border: 1px dashed var(--ng); border-radius: 10px; padding: 10px 12px; font-size: .93rem; margin: 8px 0 12px; }
+.traps b { color: var(--ng); }
+.traps ul { margin: 6px 0 0; padding-left: 1.2rem; }
+.traps li { margin: 3px 0; }
+.ex-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 12px 0; background: var(--card); }
+.ex-head { display: flex; gap: 6px; }
+.ex-head .tag.past { margin-left: 0; }

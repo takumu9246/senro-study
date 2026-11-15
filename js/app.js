@@ -228,6 +228,44 @@ function introHtml(id) {
   </section>`;
 }
 
+// レッスン内の「よく出る例題」
+function examplesHtml(id) {
+  const ex = typeof EXAMPLES !== 'undefined' && EXAMPLES[id];
+  if (!ex) return '';
+  return `<section class="examples">
+    <h2 class="lesson-sec">🎯 よく出る例題</h2>
+    <div class="often"><b>出方：</b>${ex.often}</div>
+    <div class="traps"><b>⚠ ひっかけ・押さえどころ</b><ul>${ex.traps.map((t) => `<li>${t}</li>`).join('')}</ul></div>
+    ${ex.qids.map(qById).filter(Boolean).map((q, n) => `<div class="ex-card" data-q="${q.id}">
+      <div class="ex-head"><span class="tag">例題 ${n + 1}</span>${q.past ? '<span class="tag past">過去問類題</span>' : ''}</div>
+      <div class="qtext">${q.q}</div>
+      <div class="choices ${q.c.some((c) => c.length > 30) ? 'long' : ''}">${q.c.map((c, i) => `<button class="choice" data-i="${i}"><span class="no">${NUMS[i]}</span><span>${c}</span></button>`).join('')}</div>
+      <div class="ex-feed"></div>
+    </div>`).join('')}
+  </section>`;
+}
+function bindExamples() {
+  view().querySelectorAll('.ex-card').forEach((card) => {
+    const q = qById(card.dataset.q);
+    linkTerms(card.querySelector('.qtext'));
+    card.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.dataset.i);
+      const ok = i === q.a;
+      const r = state.records[q.id] || { c: 0, w: 0, last: null };
+      ok ? r.c++ : r.w++; r.last = ok ? 1 : 0; state.records[q.id] = r;
+      logAnswer(ok); save();
+      card.querySelectorAll('.choice').forEach((x) => {
+        x.disabled = true;
+        const xi = Number(x.dataset.i);
+        if (xi === q.a) x.classList.add('correct'); else if (xi === i) x.classList.add('wrong');
+      });
+      const fb = card.querySelector('.ex-feed');
+      fb.innerHTML = `<div class="result ${ok ? 'ok' : 'ng'}">${ok ? '⭕ 正解' : '❌ 不正解'}</div><div class="explain">${q.e}</div>`;
+      linkTerms(fb.querySelector('.explain'));
+    }));
+  });
+}
+
 function renderLesson(id) {
   const idx = LESSONS.findIndex((l) => l.id === id);
   const l = LESSONS[idx];
@@ -240,11 +278,13 @@ function renderLesson(id) {
     ${introHtml(l.id)}
     <h2 class="lesson-sec">📝 試験のポイント</h2>
     <div class="lesson-body">${l.body}</div>
+    ${examplesHtml(l.id)}
     <p class="muted small hint">青い下線の用語はタップで意味を表示</p>
     <button class="btn primary wide" id="startLesson">関連問題を解く（${l.qids.length}問）→</button>
   </section>`;
   linkTerms(view().querySelector('.lesson-body'));
   view().querySelectorAll('.intro-item p').forEach(linkTerms);
+  bindExamples();
   $('#startLesson').addEventListener('click', () => {
     const list = l.qids.map(qById).filter(Boolean);
     quiz = { cat: l.cat, mode: 'lesson', lesson: l.id, list, i: 0, results: [] };

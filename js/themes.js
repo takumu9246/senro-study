@@ -24,7 +24,7 @@ const EXAM_PARTS = [
   ] },
   { no: 3, title: '線路設備の設計・保守', points: 20, themes: [
     { name: '腐食・劣化・生物被害・浸水などの障害対策', freq: 11, lessons: ['L23'], qids: ['f10', 'f11', 'f12', 'f13', 'k304', 'k310', 'f17', 'k312', 'f18'] },
-    { name: '張力・弛度の計算（最後の小問・3点）', freq: 9, lessons: ['L22', 'L21'], qids: ['f06', 'f07', 'f08'], calc: ['pull', 'sagT'] },
+    { name: '張力・弛度の計算（最後の小問・3点）', freq: 9, lessons: ['L22', 'L21'], qids: ['k313', 'k314', 'f06', 'f07', 'f08'], calc: ['pull', 'sagT'] },
     { name: '光の測定・心線対照・接続不良', freq: 9, lessons: ['L16'], qids: ['c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'k309', 'k306'] },
     { name: '誘導・雷・接地', freq: 6, lessons: ['L20'], qids: ['m12', 'm13', 'k303', 'k305', 'f14', 'f15', 'f16', 'f20'] },
     { name: '分散補償・長距離システムの設計', freq: 4, lessons: ['L09'], qids: ['k301', 'k302', 'k311'] },

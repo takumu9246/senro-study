@@ -1,5 +1,5 @@
 // オフライン対応：常にサーバの最新版を確認し、通信できないときだけキャッシュを使う
-const VERSION = '20261115b';
+const VERSION = '20261115d';
 const CACHE = 'senro-study-' + VERSION;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
