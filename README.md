@@ -21,3 +21,7 @@
 ## 問題を追加する
 
 `js/questions.js` / `js/questions2.js` の `QUESTIONS` に `{ id, cat, q, c: [選択肢...], a: 正解の番号(0始まり), e: 解説 }` を追加する。
+
+## 設計のまとめ
+
+アプリの作り・データ形式・過去問分析の手順・別の試験への流用方法は [docs/APP_DESIGN.md](docs/APP_DESIGN.md) にまとめています。
