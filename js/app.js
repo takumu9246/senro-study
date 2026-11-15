@@ -239,7 +239,7 @@ function examplesHtml(id) {
     ${ex.qids.map(qById).filter(Boolean).map((q, n) => `<div class="ex-card" data-q="${q.id}">
       <div class="ex-head"><span class="tag">例題 ${n + 1}</span>${q.past ? '<span class="tag past">過去問類題</span>' : ''}</div>
       <div class="qtext">${q.q}</div>
-      <div class="choices ${q.c.some((c) => c.length > 30) ? 'long' : ''}">${q.c.map((c, i) => `<button class="choice" data-i="${i}"><span class="no">${NUMS[i]}</span><span>${c}</span></button>`).join('')}</div>
+      <div class="choices ${q.c.some((c) => c.length > 30) ? 'long' : ''}">${(q.abc ? q.c.map((_, i) => i) : shuffle(q.c.map((_, i) => i))).map((oi, k) => `<button class="choice" data-i="${oi}"><span class="no">${NUMS[k]}</span><span>${q.c[oi]}</span></button>`).join('')}</div>
       <div class="ex-feed"></div>
     </div>`).join('')}
   </section>`;
