@@ -216,6 +216,17 @@ function renderLessons() {
   </section>`;
 }
 
+// レッスン冒頭の「まずは概要」
+function introHtml(id) {
+  const it = typeof INTROS !== 'undefined' && INTROS[id];
+  if (!it) return '';
+  return `<section class="intro">
+    <h2 class="lesson-sec">📖 まずは概要</h2>
+    <p class="intro-lead">${it.lead}</p>
+    ${it.items.map((x) => `<div class="intro-item"><h3>${x.t}</h3><p>${x.d}</p></div>`).join('')}
+  </section>`;
+}
+
 function renderLesson(id) {
   const idx = LESSONS.findIndex((l) => l.id === id);
   const l = LESSONS[idx];
@@ -225,11 +236,14 @@ function renderLesson(id) {
   <section class="card lesson">
     <div class="tag">${l.exam} ・ ${catName(l.cat)}</div>
     <h1 class="lesson-title">${l.title}</h1>
+    ${introHtml(l.id)}
+    <h2 class="lesson-sec">📝 試験のポイント</h2>
     <div class="lesson-body">${l.body}</div>
     <p class="muted small hint">青い下線の用語はタップで意味を表示</p>
     <button class="btn primary wide" id="startLesson">関連問題を解く（${l.qids.length}問）→</button>
   </section>`;
   linkTerms(view().querySelector('.lesson-body'));
+  view().querySelectorAll('.intro-item p').forEach(linkTerms);
   $('#startLesson').addEventListener('click', () => {
     const list = l.qids.map(qById).filter(Boolean);
     quiz = { cat: l.cat, mode: 'lesson', lesson: l.id, list, i: 0, results: [] };
