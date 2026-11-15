@@ -1,20 +1,18 @@
-// オフライン対応：ネットワーク優先、失敗時はキャッシュ
-const CACHE = 'senro-study-v5';
-const FILES = ['./', 'index.html', 'style.css', 'manifest.json', 'icon.svg', 'icon-192.png',
-  'js/questions.js', 'js/questions2.js', 'js/glossary.js', 'js/figures.js', 'js/lessons.js', 'js/intros.js', 'js/themes.js', 'js/notes.js', 'js/plan.js', 'js/calc.js', 'js/app.js'];
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
-});
+// オフライン対応：常にサーバの最新版を確認し、通信できないときだけキャッシュを使う
+const VERSION = '20261115b';
+const CACHE = 'senro-study-' + VERSION;
+self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(e.request, copy));
+    // ブラウザの HTTP キャッシュを使わずにサーバへ確認する（更新がすぐ反映されるように）
+    fetch(req.url, { cache: 'no-cache' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(e.request).then((r) => r || caches.match('index.html')))
+    }).catch(() => caches.match(req).then((r) => r || caches.match(req, { ignoreSearch: true })).then((r) => r || caches.match('./')))
   );
 });

@@ -183,7 +183,8 @@ function renderHome() {
       <li>過去 20 回分を分析すると、同じテーマが繰り返し出題されています。「過去問類題」はその頻出テーマから作成しました。</li>
       <li>試験日・出題範囲は必ず公式情報で確認してください。</li>
     </ul>
-  </section>`;
+  </section>
+  <p class="center muted small">アプリの版：${window.APP_VERSION || '-'}</p>`;
 
   $('#examDate').addEventListener('change', (e) => { state.examDate = e.target.value; save(); renderHome(); });
   view().querySelectorAll('[data-task]').forEach((cb) => cb.addEventListener('change', (e) => {
@@ -646,5 +647,11 @@ document.querySelectorAll('.nav a').forEach((a) => a.addEventListener('click', (
 go();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // 新しいバージョンが入ったら一度だけ自動で再読み込み
+  let reloaded = false;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
 }
