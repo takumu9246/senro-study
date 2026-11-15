@@ -34,7 +34,7 @@ function linkTerms(root) {
   if (!root) return;
   const seen = new Set();
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.parentElement.closest('button, .term, code, .no, input, label, summary h2') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    acceptNode: (n) => (n.parentElement.closest('button, .term, code, .no, input, label, summary h2, svg, figcaption') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -348,6 +348,15 @@ function renderQuestion() {
   window.scrollTo(0, 0);
 }
 
+// その問題を扱うレッスンの図を取り出す（解説の下に表示）
+function figsFor(qid) {
+  const l = LESSONS.find((x) => x.qids.includes(qid));
+  if (!l) return '';
+  const figs = l.body.match(/<figure class="fig">[\s\S]*?<\/figure>/g);
+  if (!figs) return '';
+  return `<details class="figbox" open><summary>📈 図で確認（${l.title}）</summary>${figs.join('')}<a class="link small" href="#lesson/${l.id}">レッスンを読む →</a></details>`;
+}
+
 function answer(q, i) {
   const ok = i === q.a;
   const r = state.records[q.id] || { c: 0, w: 0, last: null };
@@ -367,6 +376,7 @@ function answer(q, i) {
   $('#feedback').innerHTML = `
     <div class="result ${ok ? 'ok' : 'ng'}">${ok ? '⭕ 正解' : '❌ 不正解'}</div>
     <div class="explain">${q.e}</div>
+    ${figsFor(q.id)}
     <button class="btn primary wide" id="next">${last ? '結果を見る' : '次の問題 →'}</button>`;
   linkTerms($('#feedback .explain'));
   $('#next').addEventListener('click', () => { quiz.i++; last ? renderQuizResult() : renderQuestion(); });

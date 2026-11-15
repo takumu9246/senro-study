@@ -301,3 +301,47 @@ input[type=search] {
 .theme-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 1.2em; }
 .btn.sm { min-height: 34px; padding: 5px 12px; font-size: .82rem; }
 .thin { margin: 4px 0 0 1.2em; }
+
+/* ===== 図 ===== */
+.fig { margin: 14px 0; padding: 10px 8px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+.fig svg { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; overflow: visible; }
+.fig figcaption { text-align: center; font-size: .8rem; color: var(--muted); margin-top: 6px; }
+.fig text { fill: var(--text); font-size: 11px; font-family: inherit; }
+.fig .ts { font-size: 10px; }
+.fig .tsm { font-size: 9.5px; }
+.fig .tb { font-weight: 700; }
+.fig .c { text-anchor: middle; }
+.fig .tm { fill: var(--muted); }
+.fig .ta { fill: var(--accent); }
+.fig .tn { fill: var(--ng); }
+.fig .to { fill: var(--ok); }
+.fig .tw { fill: #fff; }
+.fig .st, .fig .sa, .fig .sn, .fig .so { fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.fig .st { stroke: var(--text); }
+.fig .sa { stroke: var(--accent); }
+.fig .sn { stroke: var(--ng); }
+.fig .so { stroke: var(--ok); }
+.fig .w2 { stroke-width: 2; }
+.fig .w3 { stroke-width: 3; }
+.fig .d { stroke-dasharray: 5 4; }
+.fig .tm2 { stroke: var(--muted); }
+.fig .nofill { fill: none; }
+.fig .nostroke { stroke: none; }
+.fig .fs { fill: var(--accent-soft); }
+.fig .fc { fill: var(--card); }
+.fig .fa { fill: var(--accent); }
+.fig .fo { fill: var(--ok); }
+.fig .fn { fill: var(--ng); }
+.fig .fm { fill: var(--muted); }
+.fig .fw { fill: #f4d58d; }
+.fig rect.fs.st, .fig rect.fc.st, .fig circle.fs.st, .fig circle.fc.st, .fig ellipse.fs.st, .fig path.fc.st, .fig polygon.fs { stroke: var(--text); stroke-width: 1.2; }
+.fig rect.fc.sa, .fig rect.fc.so, .fig rect.fc.sn { stroke-width: 2; }
+.fig .fc.sa { fill: var(--card); stroke: var(--accent); }
+.fig .fc.so { fill: var(--card); stroke: var(--ok); }
+.fig .mk { fill: var(--text); }
+.fig .mka { fill: var(--accent); }
+.fig .mkn { fill: var(--ng); }
+@media (prefers-color-scheme: dark) { .fig .fw { fill: #8a6d1f; } }
+.figbox { margin-top: 10px; }
+.figbox summary { cursor: pointer; font-size: .88rem; color: var(--accent); font-weight: 600; padding: 6px 0; }
+.figbox .fig { background: var(--card); }
