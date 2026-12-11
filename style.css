@@ -363,3 +363,23 @@ input[type=search] {
 .ex-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 12px 0; background: var(--card); }
 .ex-head { display: flex; gap: 6px; }
 .ex-head .tag.past { margin-left: 0; }
+
+/* ===== 用語検索 ===== */
+.hit { border-top: 1px solid var(--line); padding: 12px 0; }
+.hit:first-of-type { border-top: none; }
+.hit-title { font-weight: 700; text-decoration: none; }
+.hit-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.hit-snip { font-size: .88rem; color: var(--muted); margin: 4px 0 8px; }
+mark { background: #ffe58a; color: #3a2c00; border-radius: 3px; padding: 0 1px; }
+mark.hl.cur { outline: 2px solid #e0a100; }
+@media (prefers-color-scheme: dark) { mark { background: #8a6d1f; color: #fff; } }
+.hlbar {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 15;
+  bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));
+  background: var(--card); border: 1px solid var(--line); border-radius: 99px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.15); padding: 6px 12px; font-size: .85rem;
+  display: flex; gap: 10px; align-items: center; white-space: nowrap; max-width: calc(100% - 32px);
+}
+.sheet-lessons { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sheet-lessons a { font-size: .9rem; }
+.gitem .link.small { font-size: .82rem; padding: 2px 0; }

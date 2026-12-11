@@ -60,8 +60,10 @@ function showTerm(term) {
   const g = GLOSSARY[term]; if (!g) return;
   $('#sheet').innerHTML = `<div class="sheet-card" role="dialog" aria-label="${esc(term)}">
     <div class="sheet-head"><b>${esc(term)}</b>${g.yomi ? `<span class="muted small">${esc(g.yomi)}</span>` : ''}<button class="link" id="sheetClose" aria-label="閉じる">✕</button></div>
-    <p>${esc(g.desc)}</p></div>`;
+    <p>${esc(g.desc)}</p>
+    ${(() => { const r = searchLessons(term).slice(0, 4); return r.length ? `<div class="sheet-lessons"><div class="muted small">この用語が出るレッスン</div>${r.map((x) => `<a href="#lesson/${x.l.id}" data-hl="${esc(term)}">${x.l.id} ${esc(x.l.title)}</a>`).join('')}<a href="#glossary/${encodeURIComponent(term)}">すべて見る →</a></div>` : ''; })()}</div>`;
   $('#sheet').classList.add('show');
+  $('#sheet').querySelectorAll('[data-hl]').forEach((a) => a.addEventListener('click', () => { try { sessionStorage.setItem('hl', a.dataset.hl); } catch { /* noop */ } }));
   $('#sheetClose').addEventListener('click', hideTerm);
 }
 function hideTerm() { $('#sheet').classList.remove('show'); }
@@ -82,6 +84,7 @@ function go() {
   const [name, arg] = (location.hash.slice(1) || 'home').split('/');
   const r = routes[name] ? name : 'home';
   hideTerm();
+  document.querySelectorAll('.hlbar').forEach((b) => b.remove());
   routes[r](arg);
   document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.r === (navOf[r] || r)));
   window.scrollTo(0, 0);
@@ -203,7 +206,7 @@ function renderLessons() {
   view().innerHTML = `<h1 class="page-title">レッスン</h1>
   <section class="card">
     <p class="small">短い解説を読んでから、関連する問題を解きます。上から順に進めるのがおすすめです（${done}/${LESSONS.length} 完了）。</p>
-    <div class="btns"><a class="btn" href="#glossary">📖 用語集</a><a class="btn" href="#notes">📝 要点まとめ</a></div>
+    <div class="btns"><a class="btn" href="#glossary">🔍 用語検索</a><a class="btn" href="#notes">📝 要点まとめ</a></div>
   </section>
   <section class="card lesson-list">
     ${LESSONS.map((l, i) => {
@@ -285,7 +288,25 @@ function renderLesson(id) {
   linkTerms(view().querySelector('.lesson-body'));
   view().querySelectorAll('.intro-item p').forEach(linkTerms);
   bindExamples();
+  let hl = '';
+  try { hl = sessionStorage.getItem('hl') || ''; sessionStorage.removeItem('hl'); } catch { /* noop */ }
+  if (hl) {
+    const n = view().querySelectorAll('.lesson mark.hl').length || highlightIn(view().querySelector('.lesson'), hl);
+    const marks = view().querySelectorAll('.lesson mark.hl');
+    const bar = document.createElement('div');
+    bar.className = 'hlbar';
+    bar.innerHTML = `「${esc(hl)}」を ${marks.length} か所ハイライト <button class="link" id="hlNext">次へ ↓</button><button class="link" id="hlClose">✕</button>`;
+    document.body.appendChild(bar);
+    let cur = -1;
+    const next = () => { if (!marks.length) return; marks.forEach((m) => m.classList.remove('cur')); cur = (cur + 1) % marks.length; marks[cur].classList.add('cur'); marks[cur].scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+    $('#hlNext').addEventListener('click', next);
+    $('#hlClose').addEventListener('click', () => bar.remove());
+    window.addEventListener('hashchange', () => bar.remove(), { once: true });
+    setTimeout(next, 80);
+    void n;
+  }
   $('#startLesson').addEventListener('click', () => {
+    document.querySelectorAll('.hlbar').forEach((b) => b.remove());
     const list = l.qids.map(qById).filter(Boolean);
     quiz = { cat: l.cat, mode: 'lesson', lesson: l.id, list, i: 0, results: [] };
     renderQuestion();
@@ -307,17 +328,126 @@ function renderNotes() {
 }
 
 // ===== 用語集 =====
-function renderGlossary() {
-  view().innerHTML = `<div class="qbar"><a class="link" href="#lessons">← レッスン</a></div><h1 class="page-title">用語集</h1>
-  <section class="card"><input type="search" id="gq" placeholder="用語を検索（例：分散、MTBF）" aria-label="用語を検索"></section>
-  <section class="card" id="glist"></section>`;
+// ===== 用語検索 =====
+// HTML からタグ・図を取り除いて検索用のテキストにする
+function plainText(html) {
+  return String(html || '').replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<figure[\s\S]*?<\/figure>/g, ' ')
+    .replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}
+// レッスンごとに「概要／試験のポイント／例題／関連問題」の検索用テキストを作る（初回のみ）
+let LESSON_INDEX = null;
+function lessonIndex() {
+  if (LESSON_INDEX) return LESSON_INDEX;
+  LESSON_INDEX = LESSONS.map((l) => {
+    const it = (typeof INTROS !== 'undefined' && INTROS[l.id]) || { lead: '', items: [] };
+    const ex = (typeof EXAMPLES !== 'undefined' && EXAMPLES[l.id]) || { often: '', traps: [], qids: [] };
+    const qText = (id) => { const q = qById(id); return q ? plainText([q.q, ...(q.abc ? [] : q.c), q.e].join(' ')) : ''; };
+    return {
+      l,
+      parts: [
+        { key: 'intro', label: '概要', text: plainText([it.lead, ...it.items.map((x) => x.t + ' ' + x.d)].join(' ')) },
+        { key: 'body', label: '試験のポイント', text: plainText(l.title + ' ' + l.body) },
+        { key: 'ex', label: 'よく出る例題', text: plainText([ex.often, ...ex.traps].join(' ') + ' ' + ex.qids.map(qText).join(' ')) },
+      ],
+      qs: l.qids.map((id) => ({ id, text: qText(id) })),
+    };
+  });
+  return LESSON_INDEX;
+}
+function countIn(text, k) { let n = 0, i = 0; while ((i = text.indexOf(k, i)) !== -1) { n++; i += k.length; } return n; }
+function snippet(text, k) {
+  const i = text.toLowerCase().indexOf(k);
+  if (i < 0) return '';
+  const a = Math.max(0, i - 24), b = Math.min(text.length, i + k.length + 36);
+  return (a > 0 ? '…' : '') + esc(text.slice(a, i)) + '<mark>' + esc(text.slice(i, i + k.length)) + '</mark>' + esc(text.slice(i + k.length, b)) + (b < text.length ? '…' : '');
+}
+function searchLessons(q) {
+  const k = q.trim().toLowerCase();
+  if (!k) return [];
+  return lessonIndex().map(({ l, parts, qs }) => {
+    const hits = parts.map((p) => ({ ...p, n: countIn(p.text.toLowerCase(), k) })).filter((p) => p.n > 0);
+    const qhits = qs.filter((x) => x.text.toLowerCase().includes(k)).map((x) => x.id);
+    const score = hits.reduce((s, p) => s + p.n * (p.key === 'ex' ? 1 : 2), 0) + qhits.length;
+    return { l, hits, qhits, score, snip: hits.length ? snippet(hits[0].text, k) : (qhits.length ? snippet(lessonIndex().find((x) => x.l === l).qs.find((x) => x.id === qhits[0]).text, k) : '') };
+  }).filter((r) => r.hits.length || r.qhits.length).sort((a, b) => b.score - a.score);
+}
+
+function renderGlossary(arg) {
+  const init = arg ? decodeURIComponent(arg) : '';
+  view().innerHTML = `<div class="qbar"><a class="link" href="#lessons">← レッスン</a></div><h1 class="page-title">用語検索</h1>
+  <section class="card">
+    <input type="search" id="gq" placeholder="用語を入力（例：EDFA、弛度、MTBF）" aria-label="用語を検索" value="${esc(init)}">
+    <p class="muted small">用語の意味と、その用語が出てくるレッスン（概要・試験のポイント・例題・関連問題）を探せます。</p>
+  </section>
+  <div id="gres"></div>`;
   const draw = (q) => {
     const k = q.trim().toLowerCase();
-    const list = GLOSSARY_LIST.filter(([t, y, d]) => !k || (t + y + d).toLowerCase().includes(k));
-    $('#glist').innerHTML = list.length ? list.map(([t, y, d]) => `<div class="gitem"><b>${esc(t)}</b>${y ? ` <span class="muted small">${esc(y)}</span>` : ''}<p>${esc(d)}</p></div>`).join('') : '<p class="muted">見つかりませんでした</p>';
+    if (!k) {
+      $('#gres').innerHTML = `<section class="card"><h2>用語集（${GLOSSARY_LIST.length}語）</h2>${GLOSSARY_LIST.map(([t, y, d]) => glossItem(t, y, d)).join('')}</section>`;
+      return;
+    }
+    const gl = GLOSSARY_LIST.filter(([t, y, d]) => (t + y).toLowerCase().includes(k))
+      .concat(GLOSSARY_LIST.filter(([t, y, d]) => !(t + y).toLowerCase().includes(k) && d.toLowerCase().includes(k)));
+    const res = searchLessons(q);
+    $('#gres').innerHTML = `
+    <section class="card">
+      <h2>📘 登場するレッスン（${res.length}件）</h2>
+      ${res.length ? res.map((r) => `<div class="hit">
+        <a class="hit-title" href="#lesson/${r.l.id}" data-hl="${esc(q.trim())}">${r.l.id} ${esc(r.l.title)}</a>
+        <div class="muted small">${r.l.exam}</div>
+        <div class="hit-tags">${r.hits.map((h) => `<span class="pill low">${h.label} ${h.n}</span>`).join('')}${r.qhits.length ? `<span class="pill mid">関連問題 ${r.qhits.length}問</span>` : ''}</div>
+        <p class="hit-snip">${r.snip}</p>
+        <div class="theme-btns" style="margin-left:0">
+          <a class="btn sm primary" href="#lesson/${r.l.id}" data-hl="${esc(q.trim())}">レッスンを開く</a>
+          ${r.qhits.length ? `<button class="btn sm" data-qs="${r.qhits.join(',')}" data-title="「${esc(q.trim())}」${esc(r.l.title)}">含む問題を解く（${r.qhits.length}）</button>` : ''}
+        </div>
+      </div>`).join('') : '<p class="muted">レッスンには見つかりませんでした</p>'}
+    </section>
+    <section class="card">
+      <h2>📖 用語の意味（${gl.length}件）</h2>
+      ${gl.length ? gl.slice(0, 30).map(([t, y, d]) => glossItem(t, y, d)).join('') : '<p class="muted">用語集にはありません</p>'}
+    </section>`;
+    view().querySelectorAll('[data-hl]').forEach((a) => a.addEventListener('click', () => { try { sessionStorage.setItem('hl', a.dataset.hl); } catch { /* noop */ } }));
+    view().querySelectorAll('[data-qs]').forEach((b) => b.addEventListener('click', () => startList(b.dataset.qs.split(','), b.dataset.title)));
   };
-  $('#gq').addEventListener('input', (e) => draw(e.target.value));
-  draw('');
+  const input = $('#gq');
+  input.addEventListener('input', (e) => {
+    draw(e.target.value);
+    history.replaceState(null, '', '#glossary' + (e.target.value.trim() ? '/' + encodeURIComponent(e.target.value.trim()) : ''));
+  });
+  $('#gres').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-find]');
+    if (b) { input.value = b.dataset.find; input.dispatchEvent(new Event('input')); window.scrollTo(0, 0); }
+  });
+  draw(init);
+}
+function glossItem(t, y, d) {
+  return `<div class="gitem"><b>${esc(t)}</b>${y ? ` <span class="muted small">${esc(y)}</span>` : ''}<p>${esc(d)}</p>
+    <button class="link small" data-find="${esc(t)}">🔍 この用語が出るレッスン</button></div>`;
+}
+// レッスン内で検索語をハイライトして、最初の箇所までスクロール
+function highlightIn(root, q) {
+  const k = q.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement.closest('svg, mark') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  let first = null;
+  for (const node of nodes) {
+    const text = node.nodeValue; const low = text.toLowerCase();
+    if (!low.includes(k)) continue;
+    const frag = document.createDocumentFragment();
+    let i = 0, j;
+    while ((j = low.indexOf(k, i)) !== -1) {
+      frag.appendChild(document.createTextNode(text.slice(i, j)));
+      const m = document.createElement('mark'); m.className = 'hl'; m.textContent = text.slice(j, j + k.length);
+      frag.appendChild(m); first = first || m; i = j + k.length;
+    }
+    frag.appendChild(document.createTextNode(text.slice(i)));
+    node.parentNode.replaceChild(frag, node);
+  }
+  return first;
 }
 
 // ===== 一問一答 =====
