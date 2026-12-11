@@ -383,3 +383,17 @@ mark.hl.cur { outline: 2px solid #e0a100; }
 .sheet-lessons { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .sheet-lessons a { font-size: .9rem; }
 .gitem .link.small { font-size: .82rem; padding: 2px 0; }
+
+/* ===== 過去問で正解になった語句 ===== */
+.pastterms .pt { border-top: 1px solid var(--line); padding: 8px 0; }
+.pastterms .pt summary { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; align-items: baseline; }
+.pastterms .pt summary::-webkit-details-marker { display: none; }
+.pastterms .pt summary::before { content: "▸"; color: var(--muted); margin-right: 2px; }
+.pastterms .pt[open] summary::before { content: "▾"; }
+.pastterms .pt summary b { flex: 1; }
+.pt-src { font-size: .72rem; color: #8a5a00; background: #fff1d6; border-radius: 99px; padding: 1px 8px; }
+@media (prefers-color-scheme: dark) { .pt-src { background: #3d2f12; color: #f2c46d; } }
+.pastterms .pt p { margin: 6px 0 0 1rem; font-size: .93rem; }
+.pt-q { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.pt-q .blank { color: var(--accent); font-weight: 700; }
+.pt-a { color: var(--ok); }

@@ -269,6 +269,23 @@ function bindExamples() {
   });
 }
 
+// レッスン内の「過去問で正解になった語句」
+function pastTermsHtml(id) {
+  if (typeof PAST_TERMS === 'undefined') return '';
+  const list = PAST_TERMS.filter((t) => t.L === id);
+  if (!list.length) return '';
+  const toSrc = (s) => s.replace(/^R(\d)-(\d)/, 'R$1-$2').replace(/^H(\d\d)-(\d)/, 'H$1-$2');
+  return `<section class="pastterms">
+    <h2 class="lesson-sec">📌 過去問で正解になった語句（${list.length}）</h2>
+    <p class="muted small">過去問の穴埋めで正解だった語句のうち、上の説明に出てこないものです。</p>
+    ${list.map((t) => `<details class="pt">
+      <summary><b>${t.w}</b><span class="pt-src">${t.src.map(toSrc).join('・')}</span></summary>
+      <p>${t.d}</p>
+      <p class="pt-q">📝 ${t.q.replace('＿＿', '<span class="blank">（　　）</span>')}<br><span class="muted small">答え：</span><b class="pt-a">${t.c[0]}</b></p>
+    </details>`).join('')}
+  </section>`;
+}
+
 function renderLesson(id) {
   const idx = LESSONS.findIndex((l) => l.id === id);
   const l = LESSONS[idx];
@@ -282,11 +299,13 @@ function renderLesson(id) {
     <h2 class="lesson-sec">📝 試験のポイント</h2>
     <div class="lesson-body">${l.body}</div>
     ${examplesHtml(l.id)}
+    ${pastTermsHtml(l.id)}
     <p class="muted small hint">青い下線の用語はタップで意味を表示</p>
     <button class="btn primary wide" id="startLesson">関連問題を解く（${l.qids.length}問）→</button>
   </section>`;
   linkTerms(view().querySelector('.lesson-body'));
   view().querySelectorAll('.intro-item p').forEach(linkTerms);
+  view().querySelectorAll('.pastterms details > p:first-of-type').forEach(linkTerms);
   bindExamples();
   let hl = '';
   try { hl = sessionStorage.getItem('hl') || ''; sessionStorage.removeItem('hl'); } catch { /* noop */ }
@@ -348,6 +367,7 @@ function lessonIndex() {
         { key: 'intro', label: '概要', text: plainText([it.lead, ...it.items.map((x) => x.t + ' ' + x.d)].join(' ')) },
         { key: 'body', label: '試験のポイント', text: plainText(l.title + ' ' + l.body) },
         { key: 'ex', label: 'よく出る例題', text: plainText([ex.often, ...ex.traps].join(' ') + ' ' + ex.qids.map(qText).join(' ')) },
+        { key: 'past', label: '過去問の語句', text: plainText((typeof PAST_TERMS !== 'undefined' ? PAST_TERMS.filter((t) => t.L === l.id) : []).map((t) => t.w + ' ' + (t.y || '') + ' ' + t.d + ' ' + t.q.replace('＿＿', t.c[0])).join(' ')) },
       ],
       qs: l.qids.map((id) => ({ id, text: qText(id) })),
     };
