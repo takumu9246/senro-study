@@ -410,3 +410,12 @@ mark.hl.cur { outline: 2px solid #e0a100; }
 .topic-block { margin-top: 16px; }
 .topic-name { font-weight: 700; font-size: .95rem; color: var(--accent); padding: 4px 0 0 2px; border-left: 4px solid var(--accent); padding-left: 8px; }
 .topic-block .ex-card { margin-top: 6px; }
+
+/* ===== パターン表 ===== */
+.ptable { width: 100%; border-collapse: collapse; font-size: .82rem; margin: 10px 0; }
+.ptable th, .ptable td { border: 1px solid var(--line); padding: 6px 6px; vertical-align: top; text-align: left; }
+.ptable th { background: var(--accent-soft); font-weight: 700; }
+.ptable { table-layout: fixed; }
+.ptable th:nth-child(1) { width: 36%; } .ptable th:nth-child(2) { width: 44%; } .ptable th:nth-child(3) { width: 20%; }
+.ptable td:last-child { color: var(--muted); font-size: .75rem; }
+.ptable tr:nth-child(even) td { background: var(--bg); }

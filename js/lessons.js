@@ -43,6 +43,30 @@ ${fig('reliability', 't = MTBF のとき信頼度は約 37 %')}${fig('bathtub', 
 <li>初期故障期：減っていく ／ 偶発故障期：一定 ／ 摩耗故障期：増えていく</li>
 <li><b>ワイブル分布</b>の形状パラメータ m：m&lt;1 初期、m=1 偶発、m&gt;1 摩耗</li>
 </ul>` },
+  { id: 'L32', cat: 'reliability', exam: '問6', title: '問6の信頼性計算 ― 全パターン', qids: ['k620', 'k621', 'k622', 'k623', 'k624', 'k625', 'k626', 'k627', 'k628', 'k608', 'k609', 'k610'], body: `
+<p>問6 の最後の小問（6 点）は、直近 11 回すべてで信頼性の計算が出ています。出方はほぼ次の 9 パターンです。<b>どれも「稼働率」「MTBF＝1/λ」「R＝e^(−λt)」「直列は掛け算／並列は 1−（全部止まる確率）」の 4 つを組み合わせるだけ</b>です。</p>
+${fig('reliability', '信頼度 R = e^(−λt)')}
+<table class="ptable">
+<tr><th>パターン</th><th>使う式</th><th>出題例</th></tr>
+<tr><td>① 故障率と稼働率から<b>許容 MTTR</b></td><td>MTBF = 1/λ、MTTR = MTBF(1−A)/A</td><td>R8-1<br>R6-1<br>R4-2<br>R3-1</td></tr>
+<tr><td>② 稼働率と MTTR から<b>故障率</b>（逆算）</td><td>MTBF = A·MTTR/(1−A)、λ = 1/MTBF</td><td>R7-1</td></tr>
+<tr><td>③ 稼働データから MTBF・稼働率</td><td>MTBF = 動作時間÷回数、MTTR = 不能時間÷回数</td><td>R7-2<br>R4-1</td></tr>
+<tr><td>④ <b>直列系の MTBF</b></td><td>λ = λ₁ + λ₂ + …、MTBF = 1/λ</td><td>R6-1<br>R3-1</td></tr>
+<tr><td>⑤ 並列冗長の信頼度</td><td>R = 1 − (1−R₁)(1−R₂)、Rᵢ = e^(−t/MTBFᵢ)</td><td>R8-1<br>R4-2</td></tr>
+<tr><td>⑥ <b>必要な並列台数</b></td><td>(1−R)ⁿ ≤ 1 − 目標 → 対数をとる</td><td>R7-1<br>R4-1</td></tr>
+<tr><td>⑦ 素子 1 個の FIT・故障する確率</td><td>logₑR = −λt、F = 1 − R</td><td>R5-1</td></tr>
+<tr><td>⑧ 運用時間データから故障率・時間</td><td>λ = 故障数÷総運用時間、t = −logₑR/λ</td><td>R5-2</td></tr>
+<tr><td>⑨ 1/2 冗長と 2/3 多数決の組合せ</td><td>1−(1−R)²、3R²−2R³、直列で掛ける</td><td>R6-2</td></tr>
+</table>
+<p><b>式の変形のコツ</b></p>
+<ul>
+<li>稼働率 A = MTBF/(MTBF+MTTR) を変形：<code>MTBF = A×MTTR/(1−A)</code>、<code>MTTR = MTBF×(1−A)/A</code></li>
+<li>「%/時間」は 100 で割る（2 %/h → λ = 0.02、MTBF = 50 h）</li>
+<li>e や log の値は問題文に書いてある。<code>logₑR = −λt</code> の形にしてから代入する</li>
+<li>「故障する確率」は 1 − R、「故障しない確率」は R</li>
+<li>log で n を求めるときは、負の数で割ると不等号が逆になる</li>
+</ul>
+<p class="tip">例：R7-1 問6(6)(ⅱ) アベイラビリティ 99.5 %、MTTR 4 時間 → MTBF = 0.995×4/0.005 = 796 h → λ = 1/796 ≈ 1.26×10⁻³ 件/時間</p>` },
   { id: 'L04', cat: 'reliability', exam: '問6', title: '信頼性設計と保全の種類', qids: ['r10', 'r11', 'r12', 'r13', 'r14', 'k605', 'r15', 'r16', 'r17', 'k604', 'k603'], body: `
 <p><b>壊れにくく・壊れても困らない</b>ようにする設計の考え方：</p>
 ${fig('fta', 'FTA：AND は冗長（両方壊れたら停止）、OR は単一故障')}

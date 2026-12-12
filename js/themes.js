@@ -48,7 +48,7 @@ const EXAM_PARTS = [
     { name: 'コンクリート', freq: 3, lessons: ['L27'], qids: ['k506'] },
   ] },
   { no: 6, title: '設備管理・信頼性', points: 26, themes: [
-    { name: '信頼性の計算（最後の小問・6点）', freq: 11, lessons: ['L02', 'L03'], qids: ['r02', 'r03', 'r04', 'r18', 'r20', 'r21', 'k608', 'k609', 'k610'], calc: ['avail', 'sysavail', 'rel', 'mttr', 'avdata'] },
+    { name: '信頼性の計算（最後の小問・6点）', freq: 11, lessons: ['L32', 'L02', 'L03'], qids: ['k608', 'k609', 'k610', 'k620', 'k621', 'k622', 'k623', 'k624', 'k625', 'k626', 'k627', 'k628'], calc: ['avail', 'sysavail', 'rel', 'mttr', 'avdata'] },
     { name: '信頼性の用語・故障率・FTA・信頼性試験', freq: 10, lessons: ['L03', 'L04'], qids: ['r05', 'r06', 'r07', 'r08', 'r09', 'r10', 'r13', 'r14', 'k603', 'k605'] },
     { name: '災害対策・安全信頼性基準・事故報告・BCM', freq: 10, lessons: ['L05'], qids: ['k602', 'k606', 'k607', 'k612', 'k613'] },
     { name: '工程管理・請負契約・設計図書（問7と入れ替わる）', freq: 6, lessons: ['L07', 'L28'], qids: ['q12', 'q13', 'k601', 'k701'], calc: ['cpath'] },

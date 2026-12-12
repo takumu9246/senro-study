@@ -376,3 +376,55 @@ CALC_TYPES.push(
     },
   },
 );
+
+// ===== 問6 信頼性計算の追加パターン（★） =====
+CALC_TYPES.push(
+  {
+    id: 'invavail', name: '稼働率→故障率', past: true,
+    gen() {
+      const A = pick([0.98, 0.99, 0.995, 0.996, 0.998]);
+      const mttr = pick([2, 3, 4, 5, 8]);
+      const mtbf = A * mttr / (1 - A);
+      const lam = 1 / mtbf;
+      const sci = (v) => { const e = Math.floor(Math.log10(v)); return `${(v / 10 ** e).toFixed(2)} × 10^${e}`; };
+      const opts = [lam, (1 - A) / mttr, A / mttr, (1 - A) * mttr];
+      const uniq = [...new Set(opts.map(sci))];
+      while (uniq.length < 4) uniq.push(sci(lam * (uniq.length + 1.5)));
+      const list = shuffle(uniq.slice(0, 4));
+      return {
+        q: `あるシステムを調査したところ、アベイラビリティが ${(A * 100).toFixed(1)} %、MTTR が ${mttr} 時間であった。故障率は約何件/時間か（有効数字 3 桁）。`,
+        choices: list, answer: list.indexOf(sci(lam)),
+        steps: `A = MTBF/(MTBF+MTTR) を MTBF について解く：MTBF = A × MTTR / (1 − A)<br>= ${A} × ${mttr} / ${fmt(1 - A, 3)} = ${fmt(mtbf, 1)} 時間<br>λ = 1 / MTBF = 1 / ${fmt(mtbf, 1)} ≈ <b>${sci(lam)}</b> 件/時間<br><small>(1 − A)/MTTR で計算してしまうのがよくある間違い（A で割り忘れ）</small>`,
+      };
+    },
+  },
+  {
+    id: 'npar', name: '必要な並列台数', past: true,
+    gen() {
+      const [R, lg, lgText] = pick([[0.8, -0.699, 'log₁₀2 = 0.301'], [0.75, -0.602, 'log₁₀2 = 0.301'], [0.7, -0.523, 'log₁₀3 = 0.477'], [0.9, -1, ''], [0.5, -0.301, 'log₁₀2 = 0.301']]);
+      const target = pick([3, 4, 5]);
+      const n = Math.ceil(target / -lg - 1e-9);
+      const tgt = (1 - 10 ** -target).toFixed(target);
+      return {
+        q: `信頼度 ${R} の装置を n 台並列に接続した冗長システム（どれか 1 台が動けばよい）の信頼度を ${tgt} 以上にするには、n を少なくとも何台以上にする必要があるか。${lgText ? `ただし ${lgText} とする。` : ''}`,
+        ...makeChoices(n, [n - 1, n + 1, Math.round(target / (1 - R)), target], 0, ' 台'),
+        steps: `全部止まる確率 (1 − ${R})ⁿ = ${fmt(1 - R, 2)}ⁿ が 10^(−${target}) 以下になればよい。<br>対数をとる：n × log₁₀${fmt(1 - R, 2)} ≤ −${target}　（log₁₀${fmt(1 - R, 2)} = ${lg}）<br>${lg}n ≤ −${target} → n ≥ ${fmt(target / -lg, 2)} → <b>${n} 台</b><br><small>負の数で割ると不等号の向きが逆になる</small>`,
+      };
+    },
+  },
+  {
+    id: 'seriesmtbf', name: '直列系の MTBF', past: true,
+    gen() {
+      const pa = pick([0.5, 1, 2]);
+      const mb = pick([200, 400, 500, 800]);
+      const mc = pick([100, 200, 400, 1000]);
+      const lam = pa / 100 + 1 / mb + 1 / mc;
+      const mtbf = 1 / lam;
+      return {
+        q: `故障率 ${pa} %/時間の装置 A、MTBF ${mb} 時間の装置 B、MTBF ${mc} 時間の装置 C を 1 台ずつ直列に接続したシステムの MTBF は約何時間か（整数）。`,
+        ...makeChoices(mtbf, [(100 / pa + mb + mc) / 3, 100 / pa + mb + mc, Math.min(100 / pa, mb, mc), 1 / (pa / 100)], 0, ' 時間'),
+        steps: `直列系は<b>故障率を足す</b>。<br>λA = ${pa}/100 = ${pa / 100}、λB = 1/${mb}、λC = 1/${mc}<br>λ = ${fmt(lam, 5)} /h → MTBF = 1/λ ≈ <b>${fmt(mtbf, 0)} 時間</b>`,
+      };
+    },
+  },
+);
