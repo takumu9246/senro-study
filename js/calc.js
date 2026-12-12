@@ -428,3 +428,79 @@ CALC_TYPES.push(
     },
   },
 );
+
+// ===== 問3・問4・問7 の計算パターン（★） =====
+CALC_TYPES.push(
+  {
+    id: 'tensionK', name: '曲線・屈曲の張力', past: true,
+    gen() {
+      const mu = pick([0.4, 0.5]);
+      const W = pick([0.3, 0.4, 0.5, 0.6]);
+      const K = pick([1.1, 1.15, 1.2, 1.25, 1.3]);
+      const g = 10;
+      if (Math.random() < 0.5) {
+        const T0 = pick([800, 1000, 1200]);
+        const L = pick([100, 150, 200, 300]);
+        const T = (T0 + mu * g * L * W) * K;
+        return {
+          q: `曲線ルートの管路で、曲線部直前の張力 ${T0} N、摩擦係数 ${mu}、張力増加率 K = ${K}、ケーブル質量 ${W} kg/m、曲線区間の長さ ${L} m、重力加速度 10 m/s² のとき、曲線部を出た点の張力は何 N か（整数）。`,
+          ...makeChoices(T, [T0 + mu * g * L * W, T0 * K + mu * g * L * W, T0 * K], 0, ' N'),
+          steps: `曲線区間：T = (T₀ + μgLW) × K<br>μgLW = ${mu} × 10 × ${L} × ${W} = ${fmt(mu * g * L * W, 0)} N<br>T = (${T0} + ${fmt(mu * g * L * W, 0)}) × ${K} = <b>${fmt(T, 0)} N</b>`,
+        };
+      }
+      const Ti = pick([100, 200, 300]);
+      const L1 = pick([40, 50, 80]);
+      const L2 = pick([100, 150, 200]);
+      const t1 = Ti + mu * g * L1 * W;
+      const t2 = t1 * K;
+      const T = t2 + mu * g * L2 * W;
+      return {
+        q: `繰出点 X（初期張力 ${Ti} N）から屈曲点 Y まで直線 ${L1} m、Y から牽引点 Z まで直線 ${L2} m の管路にケーブルを布設する。Y での張力増加率 K = ${K}、摩擦係数 ${mu}、ケーブル質量 ${W} kg/m、重力加速度 10 m/s² のとき、Z 点の牽引張力は何 N か（整数）。`,
+        ...makeChoices(T, [Ti + mu * g * (L1 + L2) * W, (Ti + mu * g * (L1 + L2) * W) * K, Ti * K + mu * g * (L1 + L2) * W], 0, ' N'),
+        steps: `① X→Y：${Ti} + ${mu}×10×${L1}×${W} = ${fmt(t1, 0)} N<br>② 屈曲部 Y：× K = ${fmt(t1, 0)} × ${K} = ${fmt(t2, 1)} N<br>③ Y→Z：${fmt(t2, 1)} + ${mu}×10×${L2}×${W} = <b>${fmt(T, 0)} N</b><br><small>K はその時点までの張力に掛ける（最後にまとめて掛けない）</small>`,
+      };
+    },
+  },
+  {
+    id: 'cablelen', name: 'ケーブル繰出長', past: true,
+    gen() {
+      const depth = pick([1000, 2000, 3000, 4000]);
+      const pairs = [[80, 55, 0.98, 0.82, '10', '35'], [80, 50, 0.98, 0.77, '10', '40'], [80, 60, 0.98, 0.87, '10', '30'], [70, 50, 0.94, 0.77, '20', '40']];
+      const [a, b, sa, sb, ca, cb] = pick(pairs);
+      const la = depth / sa, lb = depth / sb;
+      const d = lb - la;
+      return {
+        q: `水深 ${depth.toLocaleString()} m で、ケーブル船がケーブルを保持した A 点（ケーブルと海面のなす角 ${a}°）から敷設を開始し、B 点（なす角 ${b}°）まで移動した。着底点は動かず、船から着底点までのケーブルは直線とみなす。繰り出したケーブル長は約何 m か。ただし cos${ca}° = ${sa}、cos${cb}° = ${sb} とする（10 m 単位に四捨五入）。`,
+        ...makeChoices(Math.round(d / 10) * 10, [Math.round(lb / 10) * 10, Math.round(la / 10) * 10, Math.round((depth * sa - depth * sb) / 10) * 10], 0, ' m'),
+        steps: `長さ ＝ 水深 ÷ sin（なす角）。sin${a}° = cos${ca}° = ${sa}、sin${b}° = cos${cb}° = ${sb}<br>A：${depth} ÷ ${sa} ≈ ${fmt(la, 0)} m、B：${depth} ÷ ${sb} ≈ ${fmt(lb, 0)} m<br>差：${fmt(lb, 0)} − ${fmt(la, 0)} ≈ <b>${Math.round(d / 10) * 10} m</b>`,
+      };
+    },
+  },
+  {
+    id: 'eventtime', name: '結合点時刻', past: true,
+    gen() {
+      // ①→②(A) ②→③(B) ②→④(C) ③→④(D) ③→⑤(E) ④→⑤(F)
+      const A = R(2, 5), B = R(1, 4), C = R(3, 8), D = R(2, 6), E = R(3, 9), F = R(1, 5);
+      const e2 = A, e3 = A + B, e4 = Math.max(e2 + C, e3 + D), e5 = Math.max(e3 + E, e4 + F);
+      const l4 = e5 - F, l3 = Math.min(l4 - D, e5 - E);
+      const net = `作業 A：①→②（${A} 日）、B：②→③（${B} 日）、C：②→④（${C} 日）、D：③→④（${D} 日）、E：③→⑤（${E} 日）、F：④→⑤（${F} 日）`;
+      const kind = pick(['e4', 'l3', 'floatE']);
+      if (kind === 'e4') return {
+        q: `次のアローダイアグラムで、結合点 ④ の最早結合点時刻は何日か。<br>${net}`,
+        ...makeChoices(e4, [Math.min(e2 + C, e3 + D), e3, e5], 0, ' 日'),
+        steps: `前から：② ${e2}、③ ${e3}<br>④ ＝ max(② から C：${e2}+${C} = ${e2 + C}、③ から D：${e3}+${D} = ${e3 + D}) = <b>${e4} 日</b>`,
+      };
+      if (kind === 'l3') return {
+        q: `次のアローダイアグラム（全体工期 ${e5} 日）で、結合点 ③ の最遅結合点時刻は何日か。<br>${net}`,
+        ...makeChoices(l3, [Math.max(l4 - D, e5 - E), e3 + 1, l4], 0, ' 日'),
+        steps: `後ろから：⑤ ${e5}、④ ＝ ${e5} − ${F} = ${l4}<br>③ ＝ min(④ へ D：${l4} − ${D} = ${l4 - D}、⑤ へ E：${e5} − ${E} = ${e5 - E}) = <b>${l3} 日</b>`,
+      };
+      const fl = e5 - e3 - E;
+      return {
+        q: `次のアローダイアグラム（全体工期 ${e5} 日）で、作業 E の余裕日数（トータルフロート）は何日か。<br>${net}`,
+        ...makeChoices(fl, [fl + 1, Math.max(0, fl - 1) === fl ? fl + 2 : Math.max(0, fl - 1), E], 0, ' 日'),
+        steps: `作業 E の余裕 ＝ ⑤ の最遅 ${e5} − ③ の最早 ${e3} − E の日数 ${E} = <b>${fl} 日</b>${fl === 0 ? '（E はクリティカルパス上）' : ''}`,
+      };
+    },
+  },
+);
