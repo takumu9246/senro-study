@@ -183,7 +183,7 @@ function renderHome() {
       <li>科目「線路設備及び設備管理」は <b>150 点満点・90 点以上で合格</b>。試験時間は 150 分（10:00〜12:30）。</li>
       <li>大問は <b>問1〜問8</b>：問1 光伝送技術（20点）／問2 線路の特性・ケーブル・架空（20点）／問3 設計・保守（20点）／問4 光海底ケーブル（15点）／問5 通信土木（15点）／問6 設備管理・信頼性（26点）／問7 施工管理・法令・安全（20点）／問8 情報セキュリティ（14点）</li>
       <li>形式は、語句の穴埋め、「誤っているもの／正しいもの」の選択、A〜C の正誤判定、計算。</li>
-      <li>過去 20 回分を分析すると、同じテーマが繰り返し出題されています。「過去問類題」はその頻出テーマから作成しました。</li>
+      <li>過去 20 回分を分析すると、同じテーマが繰り返し出題されています。問題には「過去問類題 R7-2 問1(3)」（その小問をもとにした類題）や「頻出テーマ R8-1 問6(6) ほか」（同じテーマが出た小問）のように出典を表示しています。R7-2 問1(3) は令和7年度第2回 問1 の (3) という意味です。</li>
       <li>試験日・出題範囲は必ず公式情報で確認してください。</li>
     </ul>
   </section>
@@ -240,7 +240,7 @@ function examplesHtml(id) {
     <div class="often"><b>出方：</b>${ex.often}</div>
     <div class="traps"><b>⚠ ひっかけ・押さえどころ</b><ul>${ex.traps.map((t) => `<li>${t}</li>`).join('')}</ul></div>
     ${ex.qids.map(qById).filter(Boolean).map((q, n) => `<div class="ex-card" data-q="${q.id}">
-      <div class="ex-head"><span class="tag">例題 ${n + 1}</span>${q.past ? '<span class="tag past">過去問類題</span>' : ''}</div>
+      <div class="ex-head"><span class="tag">例題 ${n + 1}</span>${srcBadge(q)}</div>
       <div class="qtext">${q.q}</div>
       <div class="choices ${q.c.some((c) => c.length > 30) ? 'long' : ''}">${(q.abc ? q.c.map((_, i) => i) : shuffle(q.c.map((_, i) => i))).map((oi, k) => `<button class="choice" data-i="${oi}"><span class="no">${NUMS[k]}</span><span>${q.c[oi]}</span></button>`).join('')}</div>
       <div class="ex-feed"></div>
@@ -263,7 +263,7 @@ function bindExamples() {
         if (xi === q.a) x.classList.add('correct'); else if (xi === i) x.classList.add('wrong');
       });
       const fb = card.querySelector('.ex-feed');
-      fb.innerHTML = `<div class="result ${ok ? 'ok' : 'ng'}">${ok ? '⭕ 正解' : '❌ 不正解'}</div><div class="explain">${q.e}</div>`;
+      fb.innerHTML = `<div class="result ${ok ? 'ok' : 'ng'}">${ok ? '⭕ 正解' : '❌ 不正解'}</div><div class="explain">${q.e}${srcNote(q)}</div>`;
       linkTerms(fb.querySelector('.explain'));
     }));
   });
@@ -500,7 +500,7 @@ function renderQuizMenu() {
     <h2>モード</h2>
     <div class="modes">
       <button class="btn primary" data-mode="random">ランダム 10 問</button>
-      <button class="btn" data-mode="past">過去問類題（本番形式）<span class="badge info">${pastN}</span></button>
+      <button class="btn" data-mode="past">過去問類題・頻出テーマ（本番形式）<span class="badge info">${pastN}</span></button>
       <button class="btn" data-mode="new">未学習の問題</button>
       <button class="btn" data-mode="weak">苦手（前回間違えた問題）<span class="badge">${st.weak}</span></button>
       <button class="btn" data-mode="all">全問（順番どおり）</button>
@@ -538,7 +538,7 @@ function renderQuestion() {
   <div class="qbar"><button class="link" id="quit">← やめる</button><span>${quiz.i + 1} / ${quiz.list.length}</span></div>
   <div class="progress"><div style="width:${(quiz.i) / quiz.list.length * 100}%"></div></div>
   <section class="card question">
-    <div class="tag">${catName(q.cat)}</div>${q.past ? '<span class="tag past">過去問類題</span>' : ''}
+    <div class="tag">${catName(q.cat)}</div>${srcBadge(q)}
     <div class="qtext">${q.q}</div>
     <div class="choices ${long ? 'long' : ''}">${order.map((oi, k) => `<button class="choice" data-i="${oi}"><span class="no">${NUMS[k]}</span><span>${q.c[oi]}</span></button>`).join('')}</div>
     <div id="feedback"></div>
@@ -580,7 +580,7 @@ function answer(q, i) {
   const last = quiz.i === quiz.list.length - 1;
   $('#feedback').innerHTML = `
     <div class="result ${ok ? 'ok' : 'ng'}">${ok ? '⭕ 正解' : '❌ 不正解'}</div>
-    <div class="explain">${q.e}</div>
+    <div class="explain">${q.e}${srcNote(q)}</div>
     ${figsFor(q.id)}
     <button class="btn primary wide" id="next">${last ? '結果を見る' : '次の問題 →'}</button>`;
   linkTerms($('#feedback .explain'));
@@ -612,7 +612,7 @@ function renderQuizResult() {
       <a class="btn" href="${lesson ? '#lessons' : '#quiz'}" id="menu">${lesson ? 'レッスン一覧' : 'メニューへ'}</a>
     </div>
   </section>
-  ${wrong.length ? `<section class="card"><h2>間違えた問題</h2>${wrong.map((q) => `<div class="review"><div>${q.q}</div><p class="ans">正解：${q.c[q.a]}</p><p class="muted small">${q.e}</p></div>`).join('')}</section>` : ''}`;
+  ${wrong.length ? `<section class="card"><h2>間違えた問題</h2>${wrong.map((q) => `<div class="review"><div>${q.q}</div><p class="ans">正解：${q.c[q.a]}</p>${srcNote(q)}<p class="muted small">${q.e}</p></div>`).join('')}</section>` : ''}`;
   $('#again')?.addEventListener('click', () => (mode === 'theme' ? startList(quiz.list.map((q) => q.id), quiz.title) : startQuiz(cat, mode)));
   if (mode === 'theme') $('#menu').setAttribute('href', '#stats');
   $('#menu').addEventListener('click', () => { quiz = null; });

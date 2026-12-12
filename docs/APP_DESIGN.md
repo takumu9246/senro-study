@@ -57,6 +57,7 @@ js/
   examples.js     レッスンの「よく出る例題」（EXAMPLES：出方・ひっかけ・例題ID）
   questions3.js   例題用の追加問題（EXTRA_QUESTIONS → QUESTIONS/LESSONS/EXAMPLES に組み込み）
   pastterms.js    過去問で正解になった語句（PAST_TERMS → 用語集・問題・レッスンに組み込み）
+  sources.js      問題の出典（SIMILAR＝その小問の類題、THEME＝同じテーマが出た小問）とバッジ・出典表示
   intros.js       レッスン冒頭の概要（INTROS）
   themes.js       大問別の出題テーマと頻度（EXAM_PARTS）
   notes.js        要点まとめ（NOTES）
@@ -68,7 +69,7 @@ docs/
 ```
 
 **読み込み順**（index.html）が依存関係になっている：
-questions → questions2 → glossary → figures → lessons → examples → questions3 → pastterms → intros → themes → notes → plan → calc → app
+questions → questions2 → glossary → figures → lessons → examples → questions3 → pastterms → sources → intros → themes → notes → plan → calc → app
 
 ---
 
@@ -198,6 +199,7 @@ L22: { often: '問3の最後の小問（3点）で張力計算が11回中9回…
 6. **本文と正答を読む**（直近数回分）：正答番号から「どの文が誤りか」を特定し、**誤り文の作り方（何と何を入れ替えるか）**を把握
 7. **類題を作る**：数値・文言・正誤の組合せを変える（丸写しはしない）。解説には「どこが誤りか」と「正しくは何か」を書く
 8. **ひっかけ一覧**（examples.js の traps）：入れ替えの定番を2〜3個ずつ
+10. **出典の付け方**：類題の文章と過去問の全小問の文字3-gramの重なりを測って候補を出し、テーマが一致するものを人が確認して `sources.js` に登録する。特定の小問をもとにしたものは「過去問類題 R7-2 問1(3)」、独自に作った問題は「頻出テーマ R8-1 問6(6) ほか」と区別して表示する（類題でないものを類題と書かない）
 9. **正解語句の照合**：穴埋めの解答群と正答番号から「正解になった語句」を全回分抜き出し、アプリの解説テキスト（問題文・解説・用語集・レッスン）に出てこない語句を洗い出す。足りない語句は `pastterms.js` に「説明・出題回・穴埋め問題」として追加する（用語集・問題・レッスンの「📌 過去問で正解になった語句」に自動で組み込まれる）
 
 > 注意：類題・解説は作成者（AI）が作ったもの。数値や制度は公式情報で確認し、アプリ内でも「目安」「公式で確認」と明記する。

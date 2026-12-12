@@ -169,7 +169,7 @@ const PAST_TERMS = [
       id, cat: t.cat, past: true,
       q: t.q.replace('＿＿', '（　　）'),
       c: t.c, a: 0,
-      e: `<b>${t.w}</b>：${t.d}<br><span class="muted small">📌 過去問（${srcText}）で正解になった語句</span>`,
+      e: `<b>${t.w}</b>：${t.d}`,
     });
     const l = LESSONS.find((x) => x.id === t.L);
     if (l && !l.qids.includes(id)) l.qids.push(id);
