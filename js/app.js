@@ -232,19 +232,31 @@ function introHtml(id) {
 }
 
 // レッスン内の「よく出る例題」
-function examplesHtml(id) {
-  const ex = typeof EXAMPLES !== 'undefined' && EXAMPLES[id];
-  if (!ex) return '';
-  return `<section class="examples">
-    <h2 class="lesson-sec">🎯 よく出る例題</h2>
-    <div class="often"><b>出方：</b>${ex.often}</div>
-    <div class="traps"><b>⚠ ひっかけ・押さえどころ</b><ul>${ex.traps.map((t) => `<li>${t}</li>`).join('')}</ul></div>
-    ${ex.qids.map(qById).filter(Boolean).map((q, n) => `<div class="ex-card" data-q="${q.id}">
-      <div class="ex-head"><span class="tag">例題 ${n + 1}</span>${srcBadge(q)}</div>
+function exCard(q, n) {
+  return `<div class="ex-card" data-q="${q.id}">
+      <div class="ex-head"><span class="tag">例題 ${n}</span>${srcBadge(q)}</div>
       <div class="qtext">${q.q}</div>
       <div class="choices ${q.c.some((c) => c.length > 30) ? 'long' : ''}">${(q.abc ? q.c.map((_, i) => i) : shuffle(q.c.map((_, i) => i))).map((oi, k) => `<button class="choice" data-i="${oi}"><span class="no">${NUMS[k]}</span><span>${q.c[oi]}</span></button>`).join('')}</div>
       <div class="ex-feed"></div>
-    </div>`).join('')}
+    </div>`;
+}
+// 関連問題：レッスンの問題から、ページ内で例題として出したものを除く
+function relatedIds(l) {
+  const ex = new Set((typeof EXAMPLES !== 'undefined' && EXAMPLES[l.id] && EXAMPLES[l.id].qids) || []);
+  const rest = l.qids.filter((id) => !ex.has(id));
+  return rest.length ? rest : l.qids;
+}
+function examplesHtml(id) {
+  const ex = typeof EXAMPLES !== 'undefined' && EXAMPLES[id];
+  if (!ex) return '';
+  const head = `<h2 class="lesson-sec">🎯 よく出る例題</h2>
+    <div class="often"><b>出方：</b>${ex.often}</div>
+    <div class="traps"><b>⚠ ひっかけ・押さえどころ</b><ul>${ex.traps.map((t) => `<li>${t}</li>`).join('')}</ul></div>`;
+  if (!ex.topics) return `<section class="examples">${head}${ex.qids.map(qById).filter(Boolean).map((q, n) => exCard(q, n + 1)).join('')}</section>`;
+  return `<section class="examples">${head}
+    <p class="muted small">関連問題に出てくるテーマを、テーマごとに 1 問ずつ例題にしています（全 ${ex.topics.length} テーマ）。</p>
+    <ol class="topic-index">${ex.topics.map((t) => `<li>${t.t}<span class="muted small">（関連問題 ${t.ids.length} 問）</span></li>`).join('')}</ol>
+    ${ex.topics.map((t, n) => `<div class="topic-block"><div class="topic-name">テーマ ${n + 1}：${t.t}</div>${exCard(qById(t.ex), n + 1)}</div>`).join('')}
   </section>`;
 }
 function bindExamples() {
@@ -301,7 +313,7 @@ function renderLesson(id) {
     ${examplesHtml(l.id)}
     ${pastTermsHtml(l.id)}
     <p class="muted small hint">青い下線の用語はタップで意味を表示</p>
-    <button class="btn primary wide" id="startLesson">関連問題を解く（${l.qids.length}問）→</button>
+    <button class="btn primary wide" id="startLesson">関連問題を解く（例題以外の ${relatedIds(l).length} 問）→</button>
   </section>`;
   linkTerms(view().querySelector('.lesson-body'));
   view().querySelectorAll('.intro-item p').forEach(linkTerms);
@@ -326,7 +338,7 @@ function renderLesson(id) {
   }
   $('#startLesson').addEventListener('click', () => {
     document.querySelectorAll('.hlbar').forEach((b) => b.remove());
-    const list = l.qids.map(qById).filter(Boolean);
+    const list = relatedIds(l).map(qById).filter(Boolean);
     quiz = { cat: l.cat, mode: 'lesson', lesson: l.id, list, i: 0, results: [] };
     renderQuestion();
   });

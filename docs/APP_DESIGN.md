@@ -57,6 +57,7 @@ js/
   examples.js     レッスンの「よく出る例題」（EXAMPLES：出方・ひっかけ・例題ID）
   questions3.js   例題用の追加問題（EXTRA_QUESTIONS → QUESTIONS/LESSONS/EXAMPLES に組み込み）
   pastterms.js    過去問で正解になった語句（PAST_TERMS → 用語集・問題・レッスンに組み込み）
+  topics.js       レッスンの関連問題をテーマに分け、各テーマの先頭を例題にする（LESSON_TOPICS）
   sources.js      問題の出典（SIMILAR＝その小問の類題、THEME＝同じテーマが出た小問）とバッジ・出典表示
   intros.js       レッスン冒頭の概要（INTROS）
   themes.js       大問別の出題テーマと頻度（EXAM_PARTS）
@@ -69,7 +70,7 @@ docs/
 ```
 
 **読み込み順**（index.html）が依存関係になっている：
-questions → questions2 → glossary → figures → lessons → examples → questions3 → pastterms → sources → intros → themes → notes → plan → calc → app
+questions → questions2 → glossary → figures → lessons → examples → questions3 → pastterms → topics → sources → intros → themes → notes → plan → calc → app
 
 ---
 
@@ -116,6 +117,16 @@ L22: { often: '問3の最後の小問（3点）で張力計算が11回中9回…
        traps: ['質量 kg/m には g を掛ける', ...],   // 誤り文の定番の入れ替え
        qids: ['k313', 'k314', ...] }              // 5問（足りなければ questions3.js が補充）
 ```
+
+### 4.4.1 テーマ別の例題（LESSON_TOPICS）
+
+```js
+L02: [['稼働率の式と計算', 'e0201', 'r01', 'r02', 'r20'], ['故障率と MTBF', 'r18', 'r05'], ...]
+```
+
+- レッスンの関連問題を**すべて**どれか1つのテーマに入れる（重複・漏れはテストで検出）
+- 各テーマの先頭の問題をレッスンページの例題として出す → 関連問題で初めて見るテーマがなくなる
+- 「関連問題を解く」は例題を除いた残りの問題
 
 ### 4.5 用語集（GLOSSARY_LIST）
 
