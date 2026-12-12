@@ -841,10 +841,13 @@ function toast(msg) {
   clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('show'), 2000);
 }
 
-// 同じタブをもう一度押したときも再描画する
-document.querySelectorAll('.nav a').forEach((a) => a.addEventListener('click', () => {
-  if (location.hash === a.getAttribute('href')) { quiz = null; go(); }
-}));
+// 今と同じページへのリンク（下のタブ、問題演習中の「解説を読み直す」など）を押したときも再描画する
+// （アドレスが変わらないと hashchange が起きず、何も起きないため）
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented) return;
+  if (location.hash === a.getAttribute('href')) { e.preventDefault(); quiz = null; go(); }
+});
 
 go();
 
