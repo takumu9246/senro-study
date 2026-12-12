@@ -288,10 +288,10 @@ function pastTermsHtml(id) {
   if (!list.length) return '';
   const toSrc = (s) => s.replace(/^R(\d)-(\d)/, 'R$1-$2').replace(/^H(\d\d)-(\d)/, 'H$1-$2');
   return `<section class="pastterms">
-    <h2 class="lesson-sec">📌 過去問で正解になった語句（${list.length}）</h2>
-    <p class="muted small">過去問の穴埋めで正解だった語句のうち、上の説明に出てこないものです。</p>
+    <h2 class="lesson-sec">📌 過去問に出た語句・用語（${list.length}）</h2>
+    <p class="muted small">過去問の穴埋めの正解や、正誤問題の文章に出てきた用語のうち、上の説明に出てこないものです。</p>
     ${list.map((t) => `<details class="pt">
-      <summary><b>${t.w}</b><span class="pt-src">${t.src.map(toSrc).join('・')}</span></summary>
+      <summary><b>${t.w}</b><span class="pt-src">${t.kind === 'stmt' ? '文中 ' : '正解 '}${t.src.map(toSrc).join('・')}</span></summary>
       <p>${t.d}</p>
       <p class="pt-q">📝 ${t.q.replace('＿＿', '<span class="blank">（　　）</span>')}<br><span class="muted small">答え：</span><b class="pt-a">${t.c[0]}</b></p>
     </details>`).join('')}

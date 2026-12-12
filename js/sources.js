@@ -82,7 +82,7 @@ function srcLong(s) {
   if (typeof PAST_TERMS !== 'undefined') {
     for (const t of PAST_TERMS) {
       const q = QUESTIONS.find((x) => x.id === t.id);
-      if (q) { q.srcType = 'term'; q.srcList = t.src; }
+      if (q) { q.srcType = t.kind === 'stmt' ? 'stmt' : 'term'; q.srcList = t.src; }
     }
   }
 })();
@@ -93,6 +93,7 @@ function srcBadge(q) {
   const first = q.srcList[0] + (q.srcList.length > 1 ? ' ほか' : '');
   if (q.srcType === 'similar') return `<span class="tag past">過去問類題 ${first}</span>`;
   if (q.srcType === 'term') return `<span class="tag past">過去問の語句 ${first}</span>`;
+  if (q.srcType === 'stmt') return `<span class="tag past">過去問の用語 ${first}</span>`;
   return `<span class="tag theme">頻出テーマ ${first}</span>`;
 }
 // 解説の下に付ける出典の説明
@@ -101,5 +102,6 @@ function srcNote(q) {
   const list = q.srcList.map(srcLong).join('、');
   if (q.srcType === 'similar') return `<div class="srcnote">📚 出典：${list} の類題</div>`;
   if (q.srcType === 'term') return `<div class="srcnote">📚 出典：${list} の穴埋めで正解になった語句</div>`;
+  if (q.srcType === 'stmt') return `<div class="srcnote">📚 出典：${list} の問題文・選択肢に出てきた用語（正誤問題の文章など）</div>`;
   return `<div class="srcnote">📚 この形の問題は過去問にはありませんが、同じテーマが ${list} で出題されています</div>`;
 }
