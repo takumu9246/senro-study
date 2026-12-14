@@ -233,7 +233,7 @@ function introHtml(id) {
 
 // レッスン内の「よく出る例題」
 function exCard(q, n) {
-  return `<div class="ex-card" data-q="${q.id}">
+  return `<div class="ex-card" data-q="${q.id}" data-n="${n}">
       <div class="ex-head"><span class="tag">例題 ${n}</span>${srcBadge(q)}</div>
       <div class="qtext">${q.q}</div>
       <div class="choices ${q.c.some((c) => c.length > 30) ? 'long' : ''}">${(q.abc ? q.c.map((_, i) => i) : shuffle(q.c.map((_, i) => i))).map((oi, k) => `<button class="choice" data-i="${oi}"><span class="no">${NUMS[k]}</span><span>${q.c[oi]}</span></button>`).join('')}</div>
@@ -241,10 +241,27 @@ function exCard(q, n) {
     </div>`;
 }
 // 関連問題：レッスンの問題から、ページ内で例題として出したものを除く
+// 頻出テーマの類題（variants.js）は最後にまとめて出す
 function relatedIds(l) {
   const ex = new Set((typeof EXAMPLES !== 'undefined' && EXAMPLES[l.id] && EXAMPLES[l.id].qids) || []);
-  const rest = l.qids.filter((id) => !ex.has(id));
-  return rest.length ? rest : l.qids;
+  let rest = l.qids.filter((id) => !ex.has(id));
+  if (!rest.length) rest = l.qids;
+  const isVar = (id) => { const q = qById(id); return q && q.variant; };
+  return [...rest.filter((id) => !isVar(id)), ...rest.filter(isVar)];
+}
+// 頻出の計算：計算ドリルから数値違いの問題を作る
+function calcVariants(lid) {
+  if (typeof LESSON_CALC === 'undefined' || !LESSON_CALC[lid]) return [];
+  const out = [];
+  LESSON_CALC[lid].forEach((tid) => {
+    const type = CALC_TYPES.find((t) => t.id === tid);
+    if (!type) return;
+    for (let k = 0; k < CALC_REPEAT; k++) {
+      const p = type.gen();
+      out.push({ id: `gen-${tid}-${k}`, gen: true, cat: type.cat || (LESSONS.find((x) => x.id === lid) || {}).cat, calcName: type.name, q: p.q, c: p.choices, a: p.answer, e: `<b>解き方</b><br>${p.steps}`, abc: true });
+    }
+  });
+  return out;
 }
 function examplesHtml(id) {
   const ex = typeof EXAMPLES !== 'undefined' && EXAMPLES[id];
@@ -252,15 +269,47 @@ function examplesHtml(id) {
   const head = `<h2 class="lesson-sec">🎯 よく出る例題</h2>
     <div class="often"><b>出方：</b>${ex.often}</div>
     <div class="traps"><b>⚠ ひっかけ・押さえどころ</b><ul>${ex.traps.map((t) => `<li>${t}</li>`).join('')}</ul></div>`;
-  if (!ex.topics) return `<section class="examples">${head}${ex.qids.map(qById).filter(Boolean).map((q, n) => exCard(q, n + 1)).join('')}</section>`;
+  if (!ex.topics) return `<section class="examples">${head}${ex.qids.map(qById).filter(Boolean).map((q, n) => exCard(q, n + 1)).join('')}${exResetHtml()}</section>`;
   return `<section class="examples">${head}
     <p class="muted small">関連問題に出てくるテーマを、テーマごとに 1 問ずつ例題にしています（全 ${ex.topics.length} テーマ）。</p>
     <ol class="topic-index">${ex.topics.map((t) => `<li>${t.t}<span class="muted small">（関連問題 ${t.ids.length} 問）</span></li>`).join('')}</ol>
     ${ex.topics.map((t, n) => `<div class="topic-block"><div class="topic-name">テーマ ${n + 1}：${t.t}</div>${exCard(qById(t.ex), n + 1)}</div>`).join('')}
+    ${exResetHtml()}
   </section>`;
 }
+function exResetHtml() {
+  return `<div class="ex-reset">
+      <div class="muted small" id="exProg"></div>
+      <button class="btn wide" id="exReset">🔄 例題をリセットしてもう一度解く</button>
+    </div>`;
+}
+function exProgress() {
+  const cards = view().querySelectorAll('.ex-card');
+  const done = view().querySelectorAll('.ex-card .ex-feed .result');
+  const ok = view().querySelectorAll('.ex-card .ex-feed .result.ok');
+  const el = $('#exProg');
+  if (el) el.textContent = done.length ? `例題 ${done.length} / ${cards.length} 問 解答済み（正解 ${ok.length}）` : `例題 ${cards.length} 問`;
+}
 function bindExamples() {
-  view().querySelectorAll('.ex-card').forEach((card) => {
+  view().querySelectorAll('.ex-card').forEach(bindExCard);
+  exProgress();
+  $('#exReset')?.addEventListener('click', () => {
+    view().querySelectorAll('.ex-card').forEach((card) => {
+      const q = qById(card.dataset.q);
+      const tmp = document.createElement('div');
+      tmp.innerHTML = exCard(q, Number(card.dataset.n));
+      const fresh = tmp.firstElementChild;
+      card.replaceWith(fresh);
+      bindExCard(fresh);
+    });
+    exProgress();
+    const first = view().querySelector('.examples .topic-index') || view().querySelector('.ex-card');
+    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('例題をリセットしました（選択肢の順番も入れ替わります）');
+  });
+}
+function bindExCard(card) {
+  {
     const q = qById(card.dataset.q);
     linkTerms(card.querySelector('.qtext'));
     card.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => {
@@ -277,8 +326,9 @@ function bindExamples() {
       const fb = card.querySelector('.ex-feed');
       fb.innerHTML = `<div class="result ${ok ? 'ok' : 'ng'}">${ok ? '⭕ 正解' : '❌ 不正解'}</div><div class="explain">${q.e}${srcNote(q)}</div>`;
       linkTerms(fb.querySelector('.explain'));
+      exProgress();
     }));
-  });
+  }
 }
 
 // レッスン内の「過去問で正解になった語句」
@@ -298,6 +348,14 @@ function pastTermsHtml(id) {
   </section>`;
 }
 
+function relatedBtn(l) {
+  const ids = relatedIds(l);
+  const nv = ids.filter((id) => qById(id) && qById(id).variant).length;
+  const nc = (typeof LESSON_CALC !== 'undefined' && LESSON_CALC[l.id]) ? LESSON_CALC[l.id].length * CALC_REPEAT : 0;
+  const extra = nv + nc;
+  return `${extra ? `<p class="muted small hint">🔁 よく出るテーマは、似た問題（類題 ${nv} 問${nc ? `・数値を変えた計算 ${nc} 問` : ''}）を最後にもう一度出します。</p>` : ''}
+    <button class="btn primary wide" id="startLesson">関連問題を解く（例題以外の ${ids.length + nc} 問）→</button>`;
+}
 function renderLesson(id) {
   const idx = LESSONS.findIndex((l) => l.id === id);
   const l = LESSONS[idx];
@@ -313,7 +371,7 @@ function renderLesson(id) {
     ${examplesHtml(l.id)}
     ${pastTermsHtml(l.id)}
     <p class="muted small hint">青い下線の用語はタップで意味を表示</p>
-    <button class="btn primary wide" id="startLesson">関連問題を解く（例題以外の ${relatedIds(l).length} 問）→</button>
+    ${relatedBtn(l)}
   </section>`;
   linkTerms(view().querySelector('.lesson-body'));
   view().querySelectorAll('.intro-item p').forEach(linkTerms);
@@ -338,7 +396,7 @@ function renderLesson(id) {
   }
   $('#startLesson').addEventListener('click', () => {
     document.querySelectorAll('.hlbar').forEach((b) => b.remove());
-    const list = relatedIds(l).map(qById).filter(Boolean);
+    const list = [...relatedIds(l).map(qById).filter(Boolean), ...calcVariants(l.id)];
     quiz = { cat: l.cat, mode: 'lesson', lesson: l.id, list, i: 0, results: [] };
     renderQuestion();
   });
@@ -576,13 +634,17 @@ function figsFor(qid) {
 
 function answer(q, i) {
   const ok = i === q.a;
-  const r = state.records[q.id] || { c: 0, w: 0, last: null };
-  ok ? r.c++ : r.w++;
-  r.last = ok ? 1 : 0;
-  state.records[q.id] = r;
+  if (q.gen) {
+    state.calc.total++; if (ok) state.calc.ok++;
+  } else {
+    const r = state.records[q.id] || { c: 0, w: 0, last: null };
+    ok ? r.c++ : r.w++;
+    r.last = ok ? 1 : 0;
+    state.records[q.id] = r;
+  }
   logAnswer(ok);
   save();
-  quiz.results.push({ id: q.id, ok });
+  quiz.results.push({ id: q.id, ok, q });
   view().querySelectorAll('.choice').forEach((b) => {
     b.disabled = true;
     const bi = Number(b.dataset.i);
@@ -603,7 +665,7 @@ function answer(q, i) {
 function renderQuizResult() {
   const ok = quiz.results.filter((r) => r.ok).length;
   const n = quiz.results.length;
-  const wrong = quiz.results.filter((r) => !r.ok).map((r) => qById(r.id));
+  const wrong = quiz.results.filter((r) => !r.ok).map((r) => r.q || qById(r.id));
   const { cat, mode, lesson } = quiz;
   let nl = null;
   if (lesson) {

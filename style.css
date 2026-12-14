@@ -419,3 +419,7 @@ mark.hl.cur { outline: 2px solid #e0a100; }
 .ptable th:nth-child(1) { width: 36%; } .ptable th:nth-child(2) { width: 44%; } .ptable th:nth-child(3) { width: 20%; }
 .ptable td:last-child { color: var(--muted); font-size: .75rem; }
 .ptable tr:nth-child(even) td { background: var(--bg); }
+
+/* 例題のリセット */
+.ex-reset { margin: 18px 0 6px; padding-top: 12px; border-top: 1px dashed var(--line, #ccd); text-align: center; }
+.ex-reset .muted { margin-bottom: 8px; }

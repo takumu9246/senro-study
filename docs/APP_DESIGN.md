@@ -56,6 +56,7 @@ js/
   lessons.js      レッスン（LESSONS：本文・図・関連問題ID）
   examples.js     レッスンの「よく出る例題」（EXAMPLES：出方・ひっかけ・例題ID）
   questions3.js   例題用の追加問題（EXTRA_QUESTIONS → QUESTIONS/LESSONS/EXAMPLES に組み込み）
+  variants.js     頻出テーマ（11 回中 9 回以上）の類題 VARIANTS と、レッスンごとの数値違い計算 LESSON_CALC（関連問題の最後に出す）
   pastterms.js    過去問で正解になった語句・正誤問題の文中の用語（PAST_TERMS → 用語集・問題・レッスンに組み込み）
   topics.js       レッスンの関連問題をテーマに分け、各テーマの先頭を例題にする（LESSON_TOPICS）
   sources.js      問題の出典（SIMILAR＝その小問の類題、THEME＝同じテーマが出た小問）とバッジ・出典表示
@@ -70,7 +71,7 @@ docs/
 ```
 
 **読み込み順**（index.html）が依存関係になっている：
-questions → questions2 → glossary → figures → lessons → examples → questions3 → pastterms → topics → sources → intros → themes → notes → plan → calc → app
+questions → questions2 → glossary → figures → lessons → examples → questions3 → pastterms → topics → sources → variants → intros → themes → notes → plan → calc → app
 
 ---
 
@@ -270,3 +271,9 @@ GitHub Pages で公開、スマホで見られるようにしたい。
 | 図 | 39 |
 | 計算ドリル | 20種類 |
 | 分析した過去問 | 20回分（平成28年度〜令和8年度第1回） |
+
+
+## 追記：例題のリセットと頻出の類題
+- レッスンの例題の最後に「🔄 例題をリセットしてもう一度解く」ボタンを置く。カードを作り直して選択肢の順番も入れ替える（解答記録は残す）。解答済みの数を表示する。
+- 頻出テーマ（過去 11 回中 9 回以上出たテーマ）は、元の問題と同じ考え方を別の聞き方で問う類題を `variants.js` に書く。類題は元の問題と同じレッスン・同じテーマに入り、関連問題の最後にまとめて出す。
+- 計算が頻出のレッスンは、計算ドリルの問題（数値が毎回変わる）を種類ごとに 2 問、関連問題の最後に足す。この結果は計算ドリルの成績に数える。

@@ -89,6 +89,8 @@ function srcLong(s) {
 
 // 問題に付けるバッジ（短い表記）
 function srcBadge(q) {
+  if (q.gen) return `<span class="tag theme">🔁 頻出の計算（数値違い）・${q.calcName}</span>`;
+  if (q.variant) return `<span class="tag theme">🔁 頻出の類題</span>` + (q.srcList && q.srcList.length ? `<span class="tag past">${q.srcList[0]}${q.srcList.length > 1 ? ' ほか' : ''} のテーマ</span>` : '');
   if (!q.srcType) return q.past ? '<span class="tag past">過去問類題</span>' : '';
   const first = q.srcList[0] + (q.srcList.length > 1 ? ' ほか' : '');
   if (q.srcType === 'similar') return `<span class="tag past">過去問類題 ${first}</span>`;
@@ -100,6 +102,7 @@ function srcBadge(q) {
 function srcNote(q) {
   if (!q.srcType) return '';
   const list = q.srcList.map(srcLong).join('、');
+  if (q.variant) return `<div class="srcnote">🔁 よく出るテーマの類題です（元の問題と同じテーマが ${list} で出題）</div>`;
   if (q.srcType === 'similar') return `<div class="srcnote">📚 出典：${list} の類題</div>`;
   if (q.srcType === 'term') return `<div class="srcnote">📚 出典：${list} の穴埋めで正解になった語句</div>`;
   if (q.srcType === 'stmt') return `<div class="srcnote">📚 出典：${list} の問題文・選択肢に出てきた用語（正誤問題の文章など）</div>`;
