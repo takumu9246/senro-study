@@ -182,6 +182,7 @@ const VARIANTS = [
 // レッスン id → 計算ドリルの種類
 const LESSON_CALC = {
   L02: ['avail', 'fit'],
+  L08: ['delta'],
   L03: ['rel', 'avdata', 'mttr'],
   L32: ['mttr', 'invavail', 'avdata', 'seriesmtbf', 'npar', 'sysavail'],
   L13: ['split'],

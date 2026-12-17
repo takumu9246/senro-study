@@ -423,3 +423,8 @@ mark.hl.cur { outline: 2px solid #e0a100; }
 /* 例題のリセット */
 .ex-reset { margin: 18px 0 6px; padding-top: 12px; border-top: 1px dashed var(--line, #ccd); text-align: center; }
 .ex-reset .muted { margin-bottom: 8px; }
+
+/* レッスン本文の小見出し */
+.lesson-body h3 { font-size: 1rem; margin: 18px 0 6px; padding-left: 8px; border-left: 4px solid var(--accent); }
+.ptable.two th:nth-child(1) { width: 48%; } .ptable.two th:nth-child(2) { width: 52%; }
+.ptable.two td:last-child { color: var(--text, inherit); font-size: .82rem; font-weight: 600; }

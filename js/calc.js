@@ -184,6 +184,39 @@ const CALC_TYPES = [
     },
   },
   {
+    id: 'delta', name: '比屈折率差 Δ', cat: 'optical',
+    gen() {
+      const n1 = pick([1.45, 1.46, 1.465, 1.47, 1.48]);
+      const type = pick(['d', 'na', 'fromNa', 'n2']);
+      if (type === 'd') {
+        const n2 = roundTo(n1 - pick([0.004, 0.005, 0.01, 0.015, 0.02]), 3);
+        const d = (n1 - n2) / n1 * 100;
+        return { q: `コアの屈折率 ${n1}、クラッドの屈折率 ${n2} の光ファイバの比屈折率差 Δ はおよそ何 % か（近似式で、小数第2位まで）。`,
+          ...makeChoices(d, [(n1 - n2) * 100, d * 10, d / 10, (n1 - n2) / n2 * 200], 2, ' %'),
+          steps: `Δ ≈ (n₁ − n₂) / n₁ = (${n1} − ${n2}) / ${n1} = ${fmt(n1 - n2, 3)} / ${n1} ≈ ${fmt(d / 100, 5)} = <b>${fmt(d, 2)} %</b>` };
+      }
+      if (type === 'na') {
+        const dp = pick([0.2, 0.3, 0.35, 0.5, 1.0, 1.5]);
+        const na = n1 * Math.sqrt(2 * dp / 100);
+        return { q: `コアの屈折率 ${n1}、比屈折率差 Δ = ${dp} % の光ファイバの開口数 NA はおよそいくらか（小数第3位まで）。`,
+          ...makeChoices(na, [n1 * Math.sqrt(dp / 100), n1 * 2 * dp / 100, Math.sqrt(2 * dp / 100)], 3),
+          steps: `NA ≈ n₁√(2Δ) = ${n1} × √(2 × ${fmt(dp / 100, 4)}) = ${n1} × √${fmt(2 * dp / 100, 4)} ≈ ${n1} × ${fmt(Math.sqrt(2 * dp / 100), 4)} ≈ <b>${fmt(na, 3)}</b><br>Δ は % を小数に直してから使う（${dp} % = ${fmt(dp / 100, 4)}）` };
+      }
+      if (type === 'fromNa') {
+        const na = pick([0.1, 0.12, 0.15, 0.2, 0.22]);
+        const d = na * na / (2 * n1 * n1) * 100;
+        return { q: `開口数 NA = ${na}、コアの屈折率 n₁ = ${n1} の光ファイバの比屈折率差 Δ はおよそ何 % か（小数第2位まで）。`,
+          ...makeChoices(d, [d * 2, na / n1 * 100, d / 10], 2, ' %'),
+          steps: `NA² = 2n₁²Δ より Δ = NA² / (2n₁²) = ${na}² / (2 × ${n1}²) = ${fmt(na * na, 4)} / ${fmt(2 * n1 * n1, 4)} ≈ ${fmt(d / 100, 5)} = <b>${fmt(d, 2)} %</b>` };
+      }
+      const dp = pick([0.3, 0.5, 1.0, 1.5, 2.0]);
+      const n2 = n1 * (1 - dp / 100);
+      return { q: `コアの屈折率 n₁ = ${n1}、比屈折率差 Δ = ${dp} % の光ファイバのクラッドの屈折率 n₂ はおよそいくらか（小数第3位まで）。`,
+        ...makeChoices(n2, [n1 * (1 + dp / 100), n1 - dp / 10, n1 * (1 - dp / 1000)], 3),
+        steps: `Δ ≈ (n₁ − n₂) / n₁ より n₂ ≈ n₁(1 − Δ) = ${n1} × (1 − ${fmt(dp / 100, 3)}) = ${n1} × ${fmt(1 - dp / 100, 3)} ≈ <b>${fmt(n2, 3)}</b><br>クラッドはコアより屈折率が低いので、n₁ より小さくなる` };
+    },
+  },
+  {
     id: 'na', name: '開口数 NA', cat: 'optical',
     gen() {
       const n1 = pick([1.46, 1.465, 1.47, 1.48]);
