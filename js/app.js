@@ -43,12 +43,13 @@ function linkTerms(root) {
     GLOSSARY_RE.lastIndex = 0;
     let m, last = 0, frag = null;
     while ((m = GLOSSARY_RE.exec(text))) {
-      if (seen.has(m[0])) continue; // 同じ用語は最初の1回だけリンク
-      seen.add(m[0]);
+      const key = glossaryKey(m[0]);
+      if (seen.has(key)) continue; // 同じ用語は最初の1回だけリンク
+      seen.add(key);
       frag = frag || document.createDocumentFragment();
       frag.appendChild(document.createTextNode(text.slice(last, m.index)));
       const s = document.createElement('span');
-      s.className = 'term'; s.textContent = m[0]; s.dataset.term = m[0];
+      s.className = 'term'; s.textContent = m[0]; s.dataset.term = key;
       s.setAttribute('role', 'button'); s.tabIndex = 0;
       frag.appendChild(s);
       last = m.index + m[0].length;
@@ -57,6 +58,7 @@ function linkTerms(root) {
   }
 }
 function showTerm(term) {
+  term = glossaryKey(term);
   const g = GLOSSARY[term]; if (!g) return;
   $('#sheet').innerHTML = `<div class="sheet-card" role="dialog" aria-label="${esc(term)}">
     <div class="sheet-head"><b>${esc(term)}</b>${g.yomi ? `<span class="muted small">${esc(g.yomi)}</span>` : ''}<button class="link" id="sheetClose" aria-label="閉じる">✕</button></div>
