@@ -653,12 +653,46 @@ function renderQuestion() {
   window.scrollTo(0, 0);
 }
 
-// その問題を扱うレッスンの図を取り出す（解説の下に表示）
-function figsFor(qid) {
-  const l = LESSONS.find((x) => x.qids.includes(qid));
+// 図ごとの「この図が役立つ問題」の目印（キャプションの書き出し → 問題文・選択肢・解説に含まれる語）
+const FIG_HINTS = [
+  ['覚える目盛り', /dB|デシベル|対数/], ['レベル図', /dBm|レベル図|相対レベル|伝送レベル/],
+  ['直列は掛け算', /直列|並列|冗長/], ['t = MTBF のとき', /信頼度|e\^|MTBF/],
+  ['バスタブ曲線', /バスタブ|故障率曲線|初期故障|偶発故障|摩耗故障|DFR|CFR|IFR/],
+  ['信頼度 R = e', /信頼度|e\^|指数分布/], ['FTA', /FTA|フォールトツリー|故障の木|頂上事象|AND ?ゲート|OR ?ゲート/],
+  ['TTC JT-L92', /JT-L92|災害管理|応答|回復/], ['パレート図', /パレート/],
+  ['管理図', /管理図|管理限界|UCL|LCL|3 ?σ/], ['○は結合点', /アロー|結合点|ダミー|クリティカル|最早|最遅|余裕|工期|PERT/],
+  ['左：断面、右：光', /全反射|コア|クラッド|臨界角/],
+  ['SI 型・GI 型', /SI ?型|GI ?型|ステップインデックス|グレーデッド|マルチモード|シングルモード|屈折率分布/],
+  ['分散でパルス', /分散|パルス/], ['光ファイバの種類と分散', /分散シフト|DSF|NZ-DSF|G\.65\d|ゼロ分散|零分散|分散のゼロ/],
+  ['損失は 1.55', /損失|散乱|吸収|OH|1\.55|1\.38/], ['直接変調と外部変調', /変調|チャーピング|EA|LN|マッハツェンダ/],
+  ['EDFA', /EDFA|EDF|エルビウム|励起|光増幅|アイソレータ/], ['WDM', /WDM|波長多重|合波|分波|AWG|誘電体多層膜/],
+  ['GE-PON', /PON|OLT|ONU|スプリッタ|上り|下り/], ['左：テープ心線', /テープ心線|間欠|スロット|テンションメンバ/],
+  ['光ドロップ', /ドロップ|ノッチ|支持線/], ['接続損失の主な要因', /軸ずれ|角度ずれ|端面|間隔|フレネル|接続損失/],
+  ['研磨の違い', /研磨|PC|反射減衰|APC|斜め/], ['OTDR', /OTDR|後方散乱|デッドゾーン|ゴースト|破断/],
+  ['一様線路', /一次定数|分布定数|一様線路|コンダクタンス|インダクタンス|静電容量|漏えい/],
+  ['インピーダンスの境目', /反射|インピーダンス|整合|Γ/], ['近端漏話', /漏話/],
+  ['地絡電流', /電磁誘導|縦電圧|地絡|SPD|誘導/], ['弛度', /弛度|たるみ|径間|支線/],
+  ['過去問の計算でよく出る3パターン', /張力|引き入れ|引入れ|摩擦係数|μ/], ['電食', /電食|排流|迷走電流|腐食|防食/],
+  ['中継光海底', /給電|中継器|陸揚/], ['水深による外装', /外装|DA|SA|LW|埋設|水深|プラウ/],
+  ['管路・マンホール', /管路|マンホール|とう道|シールド|開削/], ['土の粒', /礫|シルト|粘土|粒径/],
+  ['標準貫入試験', /標準貫入|N ?値|SPT|63\.5/], ['液状化', /液状化|間隙水圧|有効応力/],
+  ['契約関係', /請負|元請|下請|監督員|現場代理人|主任技術者|監理技術者|施工体制台帳/],
+  ['ハインリッヒ', /ハインリッヒ|29|ヒヤリ/], ['どちらの鍵', /鍵|署名|暗号/], ['ファイアウォールと DMZ', /DMZ|ファイアウォール|FW/],
+];
+
+// 問題に合う図だけを、その問題を扱うレッスンから取り出す（解説の下に表示）。合う図がなければ何も出さない
+function figsFor(q) {
+  const qid = q.id;
+  let l = LESSONS.find((x) => x.qids.includes(qid));
+  if (!l) { const lid = Object.keys(LESSON_TOPICS).find((k) => LESSON_TOPICS[k].some((t) => t.includes(qid))); l = lid && LESSONS.find((x) => x.id === lid); }
   if (!l) return '';
-  const figs = l.body.match(/<figure class="fig">[\s\S]*?<\/figure>/g);
-  if (!figs) return '';
+  const text = [q.q, (q.c || [])[q.a], q.e].join(' ').replace(/<[^>]+>/g, ' ');
+  const figs = (l.body.match(/<figure class="fig">[\s\S]*?<\/figure>/g) || []).filter((f) => {
+    const cap = (f.match(/<figcaption>([\s\S]*?)<\/figcaption>/) || [])[1] || '';
+    const h = FIG_HINTS.find(([k]) => cap.startsWith(k));
+    return h && h[1].test(text);
+  });
+  if (!figs.length) return '';
   return `<details class="figbox" open><summary>📈 図で確認（${l.title}）</summary>${figs.join('')}<a class="link small" href="#lesson/${l.id}">レッスンを読む →</a></details>`;
 }
 
@@ -686,7 +720,7 @@ function answer(q, i) {
   $('#feedback').innerHTML = `
     <div class="result ${ok ? 'ok' : 'ng'}">${ok ? '⭕ 正解' : '❌ 不正解'}</div>
     <div class="explain">${q.e}${srcNote(q)}</div>
-    ${figsFor(q.id)}
+    ${figsFor(q)}
     <button class="btn primary wide" id="next">${last ? '結果を見る' : '次の問題 →'}</button>`;
   linkTerms($('#feedback .explain'));
   $('#next').addEventListener('click', () => { quiz.i++; last ? renderQuizResult() : renderQuestion(); });
