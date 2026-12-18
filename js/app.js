@@ -80,11 +80,12 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ===== ルーティング =====
-const routes = { home: renderHome, lessons: renderLessons, lesson: renderLesson, notes: renderNotes, glossary: renderGlossary, quiz: renderQuizMenu, calc: renderCalcMenu, stats: renderStats };
-const navOf = { lesson: 'lessons', notes: 'lessons', glossary: 'lessons' };
+const routes = { mock: renderMock, home: renderHome, lessons: renderLessons, lesson: renderLesson, notes: renderNotes, glossary: renderGlossary, quiz: renderQuizMenu, calc: renderCalcMenu, stats: renderStats };
+const navOf = { lesson: 'lessons', notes: 'lessons', glossary: 'lessons', mock: 'quiz' };
 function go() {
   const [name, arg] = (location.hash.slice(1) || 'home').split('/');
   const r = routes[name] ? name : 'home';
+  reviewInit();
   hideTerm();
   document.querySelectorAll('.hlbar').forEach((b) => b.remove());
   routes[r](arg);
@@ -152,6 +153,8 @@ function renderHome() {
     <div class="btns"><a class="btn primary" href="#lesson/${nl.id}">読んで問題を解く</a><a class="btn" href="#lessons">レッスン一覧</a></div>
   </section>` : `<section class="card focus"><h3>全レッスン完了 🎉</h3><p>「問題」の苦手モード・過去問類題と計算ドリルで仕上げましょう。</p><a class="btn primary" href="#quiz">問題へ</a></section>`}
 
+  ${reviewCardHtml()}
+  ${mockCardHtml()}
   ${partsSummaryCard()}
 
   <section class="card">
@@ -191,6 +194,7 @@ function renderHome() {
   </section>
   <p class="center muted small">アプリの版：${window.APP_VERSION || '-'}</p>`;
 
+  $('#startReview')?.addEventListener('click', startReview);
   $('#examDate').addEventListener('change', (e) => { state.examDate = e.target.value; save(); renderHome(); });
   view().querySelectorAll('[data-task]').forEach((cb) => cb.addEventListener('change', (e) => {
     state.plan[e.target.dataset.task] = e.target.checked; save(); renderHome();
@@ -318,7 +322,7 @@ function bindExCard(card) {
       const i = Number(b.dataset.i);
       const ok = i === q.a;
       const r = state.records[q.id] || { c: 0, w: 0, last: null };
-      ok ? r.c++ : r.w++; r.last = ok ? 1 : 0; state.records[q.id] = r;
+      ok ? r.c++ : r.w++; r.last = ok ? 1 : 0; state.records[q.id] = r; recordReview(q.id, ok);
       logAnswer(ok); save();
       card.querySelectorAll('.choice').forEach((x) => {
         x.disabled = true;
@@ -571,7 +575,9 @@ function renderQuizMenu() {
   <section class="card">
     <h2>モード</h2>
     <div class="modes">
-      <button class="btn primary" data-mode="random">ランダム 10 問</button>
+      <button class="btn primary" id="qReview">🔁 今日の復習<span class="badge">${reviewInfo().due}</span></button>
+      <a class="btn" href="#mock">📝 模擬試験（本番形式・150 分）</a>
+      <button class="btn" data-mode="random">ランダム 10 問</button>
       <button class="btn" data-mode="past">過去問類題・頻出テーマ（本番形式）<span class="badge info">${pastN}</span></button>
       <button class="btn" data-mode="new">未学習の問題</button>
       <button class="btn" data-mode="weak">苦手（前回間違えた問題）<span class="badge">${st.weak}</span></button>
@@ -580,6 +586,7 @@ function renderQuizMenu() {
   </section>`;
   view().querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => { try { sessionStorage.setItem('quizCat', b.dataset.cat); } catch { /* noop */ } renderQuizMenu(); }));
   view().querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => startQuiz(sel, b.dataset.mode)));
+  $('#qReview').addEventListener('click', startReview);
 }
 
 function startQuiz(cat, mode) {
@@ -616,7 +623,8 @@ function renderQuestion() {
     <div id="feedback"></div>
   </section>`;
   $('#quit').addEventListener('click', () => {
-    const lid = quiz.lesson, theme = quiz.mode === 'theme'; quiz = null;
+    const lid = quiz.lesson, theme = quiz.mode === 'theme', back = quiz.back; quiz = null;
+    if (back) { location.hash = back; go(); return; }
     if (theme) { location.hash = '#stats'; go(); return; }
     lid ? renderLesson(lid) : renderQuizMenu();
   });
@@ -643,6 +651,7 @@ function answer(q, i) {
     ok ? r.c++ : r.w++;
     r.last = ok ? 1 : 0;
     state.records[q.id] = r;
+    recordReview(q.id, ok);
   }
   logAnswer(ok);
   save();
@@ -689,8 +698,10 @@ function renderQuizResult() {
     </div>
   </section>
   ${wrong.length ? `<section class="card"><h2>間違えた問題</h2>${wrong.map((q) => `<div class="review"><div>${q.q}</div><p class="ans">正解：${q.c[q.a]}</p>${srcNote(q)}<p class="muted small">${q.e}</p></div>`).join('')}</section>` : ''}`;
-  $('#again')?.addEventListener('click', () => (mode === 'theme' ? startList(quiz.list.map((q) => q.id), quiz.title) : startQuiz(cat, mode)));
-  if (mode === 'theme') $('#menu').setAttribute('href', '#stats');
+  const back = quiz.back;
+  $('#again')?.addEventListener('click', () => (mode === 'review' ? startReview() : mode === 'theme' ? startList(quiz.list.map((q) => q.id), quiz.title, back) : startQuiz(cat, mode)));
+  if (mode === 'theme') $('#menu').setAttribute('href', back || '#stats');
+  if (mode === 'review') $('#menu').setAttribute('href', '#home');
   $('#menu').addEventListener('click', () => { quiz = null; });
   if (wrong.length) $('#retryWrong').addEventListener('click', () => { quiz = { cat, mode, lesson: null, list: shuffle([...wrong]), i: 0, results: [] }; renderQuestion(); });
   view().querySelectorAll('.review').forEach(linkTerms);
@@ -837,9 +848,9 @@ function bindParts() {
   }));
 }
 
-function startList(ids, title) {
+function startList(ids, title, back) {
   const list = shuffle(ids.map(qById).filter(Boolean));
-  quiz = { cat: 'all', mode: 'theme', title, list, i: 0, results: [] };
+  quiz = { cat: 'all', mode: 'theme', title, back, list, i: 0, results: [] };
   if (location.hash !== '#quiz') history.replaceState(null, '', '#quiz');
   document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.r === 'stats'));
   renderQuestion();
