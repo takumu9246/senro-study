@@ -17,6 +17,8 @@ function reviewInit() {
   save();
 }
 function recordReview(id, ok) {
+  state.miss = state.miss || {};
+  if (ok) delete state.miss[id]; else state.miss[id] = (state.miss[id] || 0) + 1;
   if (!state.review) state.review = {};
   const r = state.review[id];
   if (!ok) { state.review[id] = { step: 0, due: addDays(REVIEW_STEPS[0]) }; return; }

@@ -80,8 +80,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ===== ルーティング =====
-const routes = { mock: renderMock, home: renderHome, lessons: renderLessons, lesson: renderLesson, notes: renderNotes, glossary: renderGlossary, quiz: renderQuizMenu, calc: renderCalcMenu, stats: renderStats };
-const navOf = { lesson: 'lessons', notes: 'lessons', glossary: 'lessons', mock: 'quiz' };
+const routes = { cheat: renderCheat, spot: renderSpot, mock: renderMock, home: renderHome, lessons: renderLessons, lesson: renderLesson, notes: renderNotes, glossary: renderGlossary, quiz: renderQuizMenu, calc: renderCalcMenu, stats: renderStats };
+const navOf = { lesson: 'lessons', notes: 'lessons', glossary: 'lessons', cheat: 'lessons', mock: 'quiz', spot: 'quiz' };
 function go() {
   const [name, arg] = (location.hash.slice(1) || 'home').split('/');
   const r = routes[name] ? name : 'home';
@@ -155,6 +155,7 @@ function renderHome() {
 
   ${reviewCardHtml()}
   ${mockCardHtml()}
+  ${finishCardHtml()}
   ${partsSummaryCard()}
 
   <section class="card">
@@ -212,7 +213,7 @@ function renderLessons() {
   view().innerHTML = `<h1 class="page-title">レッスン</h1>
   <section class="card">
     <p class="small">短い解説を読んでから、関連する問題を解きます。上から順に進めるのがおすすめです（${done}/${LESSONS.length} 完了）。</p>
-    <div class="btns"><a class="btn" href="#glossary">🔍 用語検索</a><a class="btn" href="#notes">📝 要点まとめ</a></div>
+    <div class="btns"><a class="btn" href="#glossary">🔍 用語検索</a><a class="btn" href="#notes">📝 要点まとめ</a><a class="btn" href="#cheat">⚡ 直前チェック</a></div>
   </section>
   <section class="card lesson-list">
     ${LESSONS.map((l, i) => {
@@ -577,6 +578,7 @@ function renderQuizMenu() {
     <div class="modes">
       <button class="btn primary" id="qReview">🔁 今日の復習<span class="badge">${reviewInfo().due}</span></button>
       <a class="btn" href="#mock">📝 模擬試験（本番形式・150 分）</a>
+      <a class="btn" href="#spot">🔎 誤り探し（誤っている語句をタップ）</a>
       <button class="btn" data-mode="random">ランダム 10 問</button>
       <button class="btn" data-mode="past">過去問類題・頻出テーマ（本番形式）<span class="badge info">${pastN}</span></button>
       <button class="btn" data-mode="new">未学習の問題</button>
@@ -709,7 +711,8 @@ function renderQuizResult() {
 
 // ===== 計算ドリル =====
 let calcSel = 'random';
-function renderCalcMenu() {
+function renderCalcMenu(arg) {
+  if (arg && CALC_TYPES.some((t) => t.id === arg)) calcSel = arg;
   view().innerHTML = `<h1 class="page-title">計算ドリル</h1>
   <section class="card">
     <p class="muted small">数値は毎回変わります。式を書いて解いてから選んでください。正答 ${state.calc.ok} / ${state.calc.total}</p>
@@ -886,28 +889,13 @@ function renderStats() {
     }).join('')}
     <p class="muted small">計算ドリル：${state.calc.ok} / ${state.calc.total} 正解</p>
   </section>
-  <section class="card">
-    <h2>データ</h2>
-    <p class="muted small">記録はこのブラウザ内にのみ保存されます。機種変更時などはバックアップを使ってください。</p>
-    <div class="btns">
-      <button class="btn" id="exp">バックアップをコピー</button>
-      <button class="btn" id="imp">バックアップから復元</button>
-      <button class="btn danger" id="reset">記録をリセット</button>
-    </div>
-  </section>`;
+  ${weakCardHtml()}
+  ${backupCardHtml()}
+  ${settingsCardHtml()}`;
   bindParts();
-  $('#exp').addEventListener('click', async () => {
-    const txt = JSON.stringify(state);
-    try { await navigator.clipboard.writeText(txt); toast('コピーしました'); } catch { prompt('この文字列を保存してください', txt); }
-  });
-  $('#imp').addEventListener('click', () => {
-    const txt = prompt('バックアップの文字列を貼り付けてください');
-    if (!txt) return;
-    try { state = { ...defaultState(), ...JSON.parse(txt) }; save(); toast('復元しました'); renderStats(); } catch { toast('読み込めませんでした'); }
-  });
-  $('#reset').addEventListener('click', () => {
-    if (confirm('すべての学習記録とプランのチェックを消去します。よろしいですか？')) { state = defaultState(); save(); renderStats(); }
-  });
+  bindWeak();
+  bindBackup(renderStats);
+  bindSettings(renderStats);
 }
 
 function toast(msg) {
