@@ -100,7 +100,7 @@ function buildMock() {
     if (mp.calc) {
       const tid = pick(mp.calc);
       const type = CALC_TYPES.find((t) => t.id === tid);
-      const g = type.gen();
+      const g = genUnique(type, items.filter((x) => x.id).map((x) => qById(x.id).q));
       items.push({ part: mp.no, theme: type.name, gen: { id: 'gen-' + type.id, gen: true, cat: part.no === 6 ? 'reliability' : 'facility', calcName: type.name, q: g.q, c: g.choices, a: g.answer, e: `<b>解き方</b><br>${g.steps}`, abc: true } });
     }
     items.filter((x) => x.part === mp.no).forEach((x, k) => { x.pt = mp.pts[k]; });

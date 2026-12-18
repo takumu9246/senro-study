@@ -254,9 +254,26 @@ function relatedIds(l) {
   let rest = l.qids.filter((id) => !ex.has(id));
   if (!rest.length) rest = l.qids;
   const isVar = (id) => { const q = qById(id); return q && q.variant; };
+  // 過去問語句の穴埋め（p…）で、同じレッスンの別の問題と答え（数値以外）が同じものは出さない（同じ問題が続くのを防ぐ）
+  const ansOf = (id) => { const q = qById(id); return q ? q.c[q.a].replace(/<[^>]+>/g, '').replace(/\s/g, '') : ''; };
+  const others = new Set(l.qids.filter((id) => !/^p\d{3}$/.test(id)).map(ansOf).filter((a) => a && !/[0-9０-９]/.test(a)));
+  rest = rest.filter((id) => !/^p\d{3}$/.test(id) || !others.has(ansOf(id)));
   return [...rest.filter((id) => !isVar(id)), ...rest.filter(isVar)];
 }
 // 頻出の計算：計算ドリルから数値違いの問題を作る
+// 同じ数値の問題が続かないよう、すでに出した問題文と同じなら作り直す
+// 比べるときは問題文に出てくる数値の組（並び順は問わない）を使う。固定の問題（過去問など）と同じ数値も避ける
+function numSig(q) {
+  const t = q.replace(/<[^>]+>/g, '');
+  const n = (t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, '').match(/\d+(?:[.,]\d+)*/g) || []).map((x) => x.replace(/,/g, ''));
+  return n.length ? n.sort().join('|') : t;
+}
+function genUnique(type, avoid) {
+  const used = new Set(avoid.map(numSig));
+  let p = type.gen();
+  for (let t = 0; t < 40 && used.has(numSig(p.q)); t++) p = type.gen();
+  return p;
+}
 function calcVariants(lid) {
   if (typeof LESSON_CALC === 'undefined' || !LESSON_CALC[lid]) return [];
   const out = [];
@@ -264,7 +281,8 @@ function calcVariants(lid) {
     const type = CALC_TYPES.find((t) => t.id === tid);
     if (!type) return;
     for (let k = 0; k < CALC_REPEAT; k++) {
-      const p = type.gen();
+      const fixed = ((LESSONS.find((x) => x.id === lid) || {}).qids || []).map(qById).filter(Boolean).map((q) => q.q);
+      const p = genUnique(type, [...fixed, ...out.map((x) => x.q)]);
       out.push({ id: `gen-${tid}-${k}`, gen: true, cat: type.cat || (LESSONS.find((x) => x.id === lid) || {}).cat, calcName: type.name, q: p.q, c: p.choices, a: p.answer, e: `<b>解き方</b><br>${p.steps}`, abc: true });
     }
   });
@@ -733,7 +751,9 @@ function renderCalcMenu(arg) {
 
 function newCalc() {
   const type = calcSel === 'random' ? pick(CALC_TYPES) : CALC_TYPES.find((t) => t.id === calcSel);
-  const p = type.gen();
+  newCalc.recent = newCalc.recent || [];
+  const p = genUnique(type, newCalc.recent);
+  newCalc.recent = [p.q, ...newCalc.recent].slice(0, 5);
   $('#calcArea').innerHTML = `<section class="card question">
     <div class="tag">${type.name}</div>
     <div class="qtext">${p.q}</div>
